@@ -139,6 +139,35 @@ Because `init.sh` creates a **real, hard-to-undo GitHub repo named exactly as
 passed**, confirm the repo name, visibility, and owner before running it unless
 the user has already authorized the exact command.
 
+## Adopting Lattice into an existing project
+
+Lattice is not just for new repos — the same `init.sh` adopts it into a project
+you already have. Run this **from inside the existing repo**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- --adopt
+```
+
+(Equivalently, run it with no `<repo-name>` while inside a git repo — it
+auto-detects adopt mode.) Adopt mode is deliberately conservative:
+
+- **Needs only `git`, `bun`, and `curl`** — no `gh` CLI or GitHub auth.
+- **Adds only the harness files** — `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+  `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`,
+  `.github/CODEOWNERS`, and `.github/workflows/verify.yml`. It **never touches
+  your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and
+  refuses to overwrite an existing harness file unless you pass `--force`.
+- **Auto-detects metadata** — display name from the repo folder, owner from the
+  `origin` remote — and appends `.lattice/` to `.gitignore`. Override with
+  `--name`, `--owner`, and `--layers`.
+- **Stamps, compiles, and verifies**, then stops. It does **not** commit or
+  push — it prints next steps so you review `git status` and commit yourself.
+
+After adoption, set your north star in `lattice/axioms.json`, add rules in
+`lattice/decisions.json` (then `compile`), and iterate the normal verify loop.
+A first `verify` may surface pre-existing type or test issues in the project —
+that's the harness working, not a bug.
+
 ## Customizing a fresh repo
 
 Only three things need owner attention in a new project:

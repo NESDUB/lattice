@@ -93,6 +93,32 @@ curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash 
 > [!NOTE]
 > Right after the script pushes to `main`, GitHub Actions automatically runs **Lattice Verify** and creates an open **`Lattice Main Blackboard`** issue. Any web agent connecting to your repo can read that single issue to know the exact verified state of your project.
 
+## Add Lattice to an Existing Project (1 Command)
+
+Already have a repo? The same script adopts Lattice **in-place**. Run it **from inside your existing repo**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- --adopt
+```
+
+Adopt mode is deliberately conservative:
+
+- **Needs only `git`, `bun`, and `curl`** — no `gh` CLI or GitHub auth required.
+- **Adds only the harness** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`, `.github/CODEOWNERS`, `.github/workflows/verify.yml`). It **never touches your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and refuses to overwrite an existing harness file unless you pass `--force`.
+- **Auto-detects** your project name (from the folder) and owner (from the `origin` remote), appends `.lattice/` to `.gitignore`, then stamps, compiles, and verifies.
+- **Does not commit or push** — it prints next steps so you review `git status` and commit yourself.
+
+Override detection with `--name`, `--owner`, and `--layers` as needed.
+
+## Install the Lattice Agent Skill
+
+Give any agent the full Lattice operating contract as a portable [Agent Skill](https://vercel.com/kb/guide/agent-skills-creating-installing-and-sharing-reusable-agent-context):
+
+```bash
+npx skills add NESDUB/lattice     # open skills CLI
+gh skill install NESDUB/lattice   # GitHub CLI
+```
+
 ## What's Inside This Repo
 
 Lattice is intentionally tiny—just a handful of focused files with zero npm dependencies:
