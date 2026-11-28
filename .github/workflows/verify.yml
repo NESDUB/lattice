@@ -61,7 +61,7 @@ jobs:
               bb = fs.readFileSync(".lattice/blackboard.json", "utf8").trim();
             }
             let status = "FAIL";
-            try { status = JSON.parse(bb).status || "FAIL"; } catch {}
+            try { status = JSON.parse(bb).status || "FAIL"; } catch (err) { core.warning(String(err)); }
             const body = [
               marker,
               `### Lattice Proof Blackboard — \`${status}\``,
