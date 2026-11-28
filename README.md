@@ -158,14 +158,22 @@ All commands return clean, machine-readable JSON so agents (and humans) always s
 
 | Command | When to Use It |
 | ----- | ----- |
-| `bun run scripts/lattice.ts status` | Check if the current working tree matches the last verified Proof Blackboard (great after compaction). |
+| `bun run scripts/lattice.ts status` | Check if the current working tree matches the last verified Proof Blackboard (great after compaction). Also surfaces any pending session handoff. |
 | `bun run scripts/lattice.ts resolve <path>` | See the exact active rules that apply before editing a specific file or folder. |
+| `bun run scripts/lattice.ts handoff set --objective "..." [--next ...] [--ref "<path> :: why"] [--ext-ref "<locator> :: why"]` | Record a cross-mode session handoff to the committed `handoff.json`: objective, next steps, blockers, and **the reference files/docs you were actively using**. Commit & push it so the next agent (local or web) can read it. |
+| `bun run scripts/lattice.ts handoff check` | Gate before picking up a handoff: exits non-zero (`BLOCKED`) until every reference is satisfied. In-repo files must exist; confirm external refs with `handoff ack --have "<locator>"`. A missing reference is a HALT, not a guess. |
 | `bun run scripts/lattice.ts verify --json` | Run all checks (governance, layer boundaries, lock guard, dependencies, empty `catch`, TypeScript, tests) and update the Proof Blackboard. Add `--fast` to fail fast while iterating. |
 | `bun run scripts/lattice.ts compile` | Regenerate `lattice/active-rules.json` after you (the owner) update `lattice/decisions.json`. |
 | `bun run scripts/lattice.ts twin --engine codex` | Run a history-blind **Adversarial Twin** locally (using your Codex or Claude CLI subscription) to hunt for edge cases that break your current diff. |
 | `bun run scripts/lattice.ts sweep --engine claude` | Run a read-only **Entropy Sweep** locally to spot duplicate code, dead exports, or oversized files. |
 | `bun run scripts/lattice.ts flag --type stale --summary "..."` | Passively log a stale doc or rule mismatch without interrupting your current task (add `--github` to file a `drift` issue). |
 | `bun run scripts/lattice.ts fork create <name>` | Spin up an isolated Git worktree to test an alternative design, then compare candidates with `fork score` and remove with `fork clean`. |
+
+## Session Handoffs
+
+The verifier proves your code is *correct*; it says nothing about *what the previous agent was doing or why*. Lattice closes that gap with a **cross-mode session handoff**: a committed `handoff.json` at the repo root that records the objective, what's done, what's next, open blockers, and—critically—**the reference material the outgoing agent was actively using** (in-repo files and external specs/docs alike).
+
+Handoffs work in any direction across both modes (local ↔ ChatGPT Web). The receiving agent runs `handoff check` (Mode A) or reads `handoff.json` (Mode B) **before doing any work**: if it lacks any listed reference, the gate reports `BLOCKED` and the agent must **stop and request those references from you** rather than guessing at what a missing spec or design file contained. External references are confirmed with `handoff ack` once obtained. `handoff.json` lives in your repo (gitignored runtime state like the Blackboard stays in `.lattice/`).
 
 ## Customizing for Your Project
 

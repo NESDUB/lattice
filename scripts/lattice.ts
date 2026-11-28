@@ -83,12 +83,46 @@ interface Blackboard {
   open_drift_flags: number;
 }
 
+interface Handoff {
+  schema_version: string;
+  generated_at: string;
+  from_mode: string | null;
+  author: string | null;
+  git_head: string | null;
+  tree_digest: string;
+  objective: string;
+  done: string[];
+  next: string[];
+  blockers: string[];
+  // Reference material the outgoing agent actively relied on. The incoming
+  // agent is BLOCKED until it can confirm access to every one of these: in-repo
+  // files are checked for existence; external refs must be obtained from the owner.
+  references: HandoffReference[];
+  proof: { status: string; tree_digest: string; current: boolean } | null;
+  open_drift_flags: number;
+}
+
+interface HandoffReference {
+  path: string;
+  why: string;
+  location: "repo" | "external";
+}
+
 const ROOT = resolve(import.meta.dir, "..");
 const LATTICE_DIR = join(ROOT, ".lattice");
 const BLACKBOARD_PATH = join(LATTICE_DIR, "blackboard.json");
 const DRIFT_LOG_PATH = join(LATTICE_DIR, "drift.jsonl");
 const FORKS_DIR = join(LATTICE_DIR, "forks");
 const ACTIVE_RULES_REL = "lattice/active-rules.json";
+// Handoff lives at the repo root (committed, unlocked) so it crosses modes:
+// Mode A reads/writes the file directly; Mode B reads it via fetch_file and
+// writes it via an atomic Git Data commit. Never under .lattice/ (gitignored).
+const HANDOFF_REL = "handoff.json";
+const HANDOFF_PATH = join(ROOT, HANDOFF_REL);
+// Per-session, gitignored acknowledgment that the incoming agent obtained the
+// external references. Keyed to the handoff's tree_digest so it resets whenever
+// a new handoff is recorded. Local only — each receiving session re-confirms.
+const HANDOFF_ACK_PATH = join(LATTICE_DIR, "handoff-ack.json");
 
 const LOCKED_GLOBS = [
   "AGENTS.md",
@@ -247,13 +281,17 @@ function getGitSnapshot(cwd = ROOT): { head: string | null; dirty: boolean; tree
 
   const headRes = runCmd(["git", "rev-parse", "HEAD"], cwd);
   const head = headRes.code === 0 ? headRes.stdout.trim() : null;
-  const statusRes = runCmd(["git", "status", "--porcelain=v1"], cwd);
+  // Exclude the handoff file everywhere: recording or editing a handoff must not
+  // change the tree digest (else a fresh handoff would read as stale forever) or
+  // flip `dirty`, and it must never invalidate the proof, which doesn't depend on it.
+  const excludeHandoff = `:(exclude)${HANDOFF_REL}`;
+  const statusRes = runCmd(["git", "status", "--porcelain=v1", "--", ".", excludeHandoff], cwd);
   const dirty = statusRes.stdout.trim().length > 0;
 
   const hasher = createHash("sha256");
   hasher.update(`HEAD:${head ?? "UNBORN"}\n`);
   if (head) {
-    hasher.update(runCmd(["git", "diff", "HEAD", "--binary"], cwd).stdout);
+    hasher.update(runCmd(["git", "diff", "HEAD", "--binary", "--", ".", excludeHandoff], cwd).stdout);
   }
   const untrackedCmd = head
     ? ["git", "ls-files", "--others", "--exclude-standard"]
@@ -262,6 +300,7 @@ function getGitSnapshot(cwd = ROOT): { head: string | null; dirty: boolean; tree
     .stdout.split("\n")
     .map((s) => s.trim())
     .filter(Boolean)
+    .filter((rel) => rel !== HANDOFF_REL)
     .sort();
   for (const rel of files) {
     const abs = join(cwd, rel);
@@ -1062,12 +1101,271 @@ function cmdFork(args: string[]): number {
   return 1;
 }
 
+function countOpenDriftFlags(): number {
+  return existsSync(DRIFT_LOG_PATH)
+    ? readFileSync(DRIFT_LOG_PATH, "utf8").split("\n").filter(Boolean).length
+    : 0;
+}
+
+// "<path> :: <why>" -> structured reference. Missing "::" means no stated reason.
+function parseReference(raw: string, location: "repo" | "external"): HandoffReference {
+  const idx = raw.indexOf("::");
+  const path = (idx >= 0 ? raw.slice(0, idx) : raw).trim();
+  const why = idx >= 0 ? raw.slice(idx + 2).trim() : "";
+  return { path, why, location };
+}
+
+// Acknowledged external locators for the current handoff. Valid only while the
+// handoff's tree_digest is unchanged, so re-recording a handoff forces re-confirm.
+function loadExternalAcks(handoffDigest: string): Set<string> {
+  if (!existsSync(HANDOFF_ACK_PATH)) return new Set();
+  try {
+    const ack = JSON.parse(readFileSync(HANDOFF_ACK_PATH, "utf8")) as {
+      handoff_tree_digest: string;
+      acknowledged: string[];
+    };
+    if (ack.handoff_tree_digest !== handoffDigest) return new Set();
+    return new Set(ack.acknowledged);
+  } catch {
+    return new Set();
+  }
+}
+
+// Gate logic shared by `handoff check` and `status`: in-repo refs must exist on
+// disk; external refs can't be verified mechanically, so they require the incoming
+// agent to acknowledge it obtained them (`handoff ack`). Any unmet ref blocks progress.
+function evaluateReferences(refs: HandoffReference[], acks: Set<string>, cwd = ROOT) {
+  const evaluated = refs.map((r) => {
+    if (r.location === "repo") {
+      const present = existsSync(join(cwd, r.path));
+      return { ...r, state: present ? "present" : "MISSING" };
+    }
+    return { ...r, state: acks.has(r.path) ? "confirmed" : "EXTERNAL_MUST_CONFIRM" };
+  });
+  const satisfied = (s: string) => s === "present" || s === "confirmed";
+  const unmet = evaluated.filter((r) => !satisfied(r.state));
+  return { evaluated, unmet, blocked: unmet.length > 0 };
+}
+
+// Compact handoff view spread into `status` so a cold-start (or post-compaction
+// SessionStart hook) surfaces the previous agent's intent, not just the proof.
+function handoffForStatus(liveDigest: string): Record<string, unknown> {
+  if (!existsSync(HANDOFF_PATH)) return {};
+  try {
+    const ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+    const refs = ho.references ?? [];
+    const { unmet, blocked } = evaluateReferences(refs, loadExternalAcks(ho.tree_digest));
+    return {
+      handoff: {
+        objective: ho.objective,
+        next: ho.next,
+        blockers: ho.blockers,
+        from_mode: ho.from_mode,
+        generated_at: ho.generated_at,
+        tree_digest: ho.tree_digest,
+        references: refs,
+      },
+      handoff_stale: ho.tree_digest !== liveDigest,
+      // When true, the incoming agent must HALT and obtain the unmet references
+      // (run `handoff check`) before doing any work.
+      handoff_references_blocked: blocked,
+      handoff_references_unmet: unmet.map((r) => ({ path: r.path, location: r.location, state: r.state })),
+    };
+  } catch (err) {
+    return { handoff_error: `Malformed ${HANDOFF_REL}: ${String(err)}` };
+  }
+}
+
+function cmdHandoff(args: string[]): number {
+  const action = args[0] && !args[0].startsWith("--") ? args[0] : "show";
+  const getArg = (flag: string): string | null => {
+    const idx = args.indexOf(flag);
+    return idx >= 0 && args[idx + 1] ? args[idx + 1] : null;
+  };
+  const getAll = (flag: string): string[] => {
+    const out: string[] = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === flag && args[i + 1] !== undefined) {
+        out.push(args[i + 1]);
+        i++;
+      }
+    }
+    return out;
+  };
+
+  if (action === "clear") {
+    const had = existsSync(HANDOFF_PATH);
+    if (had) rmSync(HANDOFF_PATH);
+    if (existsSync(HANDOFF_ACK_PATH)) rmSync(HANDOFF_ACK_PATH);
+    console.log(JSON.stringify({ status: had ? "CLEARED" : "NO_HANDOFF", path: HANDOFF_REL }));
+    return 0;
+  }
+
+  if (action === "show") {
+    const snap = getGitSnapshot();
+    if (!existsSync(HANDOFF_PATH)) {
+      console.log(
+        JSON.stringify(
+          { status: "NO_HANDOFF", path: HANDOFF_REL, hint: "Record one with `bun run scripts/lattice.ts handoff set --objective \"...\"`" },
+          null,
+          2
+        )
+      );
+      return 0;
+    }
+    try {
+      const ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+      const stale = ho.tree_digest !== snap.treeDigest;
+      console.log(JSON.stringify({ ...ho, stale, live_tree_digest: snap.treeDigest }, null, 2));
+      return 0;
+    } catch (err) {
+      console.error(JSON.stringify({ status: "MALFORMED", path: HANDOFF_REL, error: String(err) }));
+      return 1;
+    }
+  }
+
+  if (action === "set") {
+    const objective = getArg("--objective") ?? getArg("--summary");
+    if (!objective) {
+      console.error(
+        JSON.stringify({
+          error:
+            'Usage: lattice.ts handoff set --objective "<goal>" [--done "..."]* [--next "..."]* [--blockers "..."]* [--ref "<path> :: <why>"]* [--ext-ref "<locator> :: <why>"]* [--from <A|B>] [--author <name>]',
+        })
+      );
+      return 1;
+    }
+    const references: HandoffReference[] = [
+      ...getAll("--ref").map((r) => parseReference(r, "repo")),
+      ...getAll("--ext-ref").map((r) => parseReference(r, "external")),
+    ];
+    const snap = getGitSnapshot();
+    let proof: Handoff["proof"] = null;
+    if (existsSync(BLACKBOARD_PATH)) {
+      try {
+        const bb = JSON.parse(readFileSync(BLACKBOARD_PATH, "utf8")) as Blackboard;
+        proof = { status: bb.status, tree_digest: bb.tree_digest, current: bb.tree_digest === snap.treeDigest };
+      } catch (err) {
+        proof = { status: `UNREADABLE_BLACKBOARD:${String(err)}`, tree_digest: "", current: false };
+      }
+    }
+    const handoff: Handoff = {
+      schema_version: "1.0",
+      generated_at: new Date().toISOString(),
+      from_mode: getArg("--from"),
+      author: getArg("--author"),
+      git_head: snap.head,
+      tree_digest: snap.treeDigest,
+      objective,
+      done: getAll("--done"),
+      next: getAll("--next"),
+      blockers: getAll("--blockers"),
+      references,
+      proof,
+      open_drift_flags: countOpenDriftFlags(),
+    };
+    writeFileSync(HANDOFF_PATH, JSON.stringify(handoff, null, 2) + "\n");
+    console.log(
+      JSON.stringify({
+        status: "HANDOFF_WRITTEN",
+        path: HANDOFF_REL,
+        git_head: handoff.git_head,
+        tree_digest: handoff.tree_digest,
+        reference_count: references.length,
+        hint: "Commit and push handoff.json so other sessions and Mode B web agents can read it.",
+      })
+    );
+    return 0;
+  }
+
+  if (action === "check") {
+    if (!existsSync(HANDOFF_PATH)) {
+      console.log(JSON.stringify({ status: "NO_HANDOFF", path: HANDOFF_REL }, null, 2));
+      return 0;
+    }
+    let ho: Handoff;
+    try {
+      ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+    } catch (err) {
+      console.error(JSON.stringify({ status: "MALFORMED", path: HANDOFF_REL, error: String(err) }));
+      return 1;
+    }
+    const { evaluated, unmet, blocked } = evaluateReferences(ho.references ?? [], loadExternalAcks(ho.tree_digest));
+    const out = {
+      status: blocked ? "BLOCKED" : "READY",
+      objective: ho.objective,
+      references: evaluated,
+      unmet,
+      next: blocked
+        ? 'HALT. Obtain the unmet references (ask the owner), then: in-repo files must exist on disk; for external refs run `handoff ack --have "<locator>"`. Re-run `handoff check` until READY.'
+        : "All references satisfied. You may proceed with the handoff's `next` items.",
+    };
+    console.log(JSON.stringify(out, null, 2));
+    // Non-zero exit makes this a hard gate for scripts, hooks, and agents.
+    return blocked ? 3 : 0;
+  }
+
+  if (action === "ack") {
+    if (!existsSync(HANDOFF_PATH)) {
+      console.error(JSON.stringify({ status: "NO_HANDOFF", path: HANDOFF_REL }));
+      return 1;
+    }
+    let ho: Handoff;
+    try {
+      ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+    } catch (err) {
+      console.error(JSON.stringify({ status: "MALFORMED", path: HANDOFF_REL, error: String(err) }));
+      return 1;
+    }
+    const externals = (ho.references ?? []).filter((r) => r.location === "external").map((r) => r.path);
+    const wanted = args.includes("--all") ? externals : getAll("--have");
+    if (wanted.length === 0) {
+      console.error(
+        JSON.stringify({ error: 'Usage: lattice.ts handoff ack --have "<locator>" [--have ...] | --all' })
+      );
+      return 1;
+    }
+    const unknown = wanted.filter((w) => !externals.includes(w));
+    if (unknown.length > 0) {
+      console.error(
+        JSON.stringify({ status: "UNKNOWN_EXTERNAL_REF", unknown, known_external_refs: externals })
+      );
+      return 1;
+    }
+    const prior = loadExternalAcks(ho.tree_digest);
+    for (const w of wanted) prior.add(w);
+    mkdirSync(LATTICE_DIR, { recursive: true });
+    writeFileSync(
+      HANDOFF_ACK_PATH,
+      JSON.stringify(
+        { handoff_tree_digest: ho.tree_digest, acknowledged: [...prior].sort(), at: new Date().toISOString() },
+        null,
+        2
+      ) + "\n"
+    );
+    const remaining = externals.filter((e) => !prior.has(e));
+    console.log(
+      JSON.stringify({
+        status: "ACKNOWLEDGED",
+        acknowledged: [...prior].sort(),
+        remaining_external: remaining,
+        hint: remaining.length === 0 ? "All external refs confirmed. Run `handoff check`." : "Still unconfirmed external refs remain.",
+      })
+    );
+    return 0;
+  }
+
+  console.error(JSON.stringify({ error: "Usage: lattice.ts handoff <set|show|check|ack|clear>" }));
+  return 1;
+}
+
 function cmdStatus(): number {
   const snap = getGitSnapshot();
+  const handoff = handoffForStatus(snap.treeDigest);
   if (!existsSync(BLACKBOARD_PATH)) {
     console.log(
       JSON.stringify(
-        { status: "UNVERIFIED", stale: true, tree_digest: snap.treeDigest, hint: "Run `bun run scripts/lattice.ts verify --json`" },
+        { status: "UNVERIFIED", stale: true, tree_digest: snap.treeDigest, hint: "Run `bun run scripts/lattice.ts verify --json`", ...handoff },
         null,
         2
       )
@@ -1076,7 +1374,7 @@ function cmdStatus(): number {
   }
   const bb = JSON.parse(readFileSync(BLACKBOARD_PATH, "utf8")) as Blackboard;
   const stale = bb.tree_digest !== snap.treeDigest;
-  console.log(JSON.stringify({ ...bb, stale, live_tree_digest: snap.treeDigest }, null, 2));
+  console.log(JSON.stringify({ ...bb, stale, live_tree_digest: snap.treeDigest, ...handoff }, null, 2));
   return 0;
 }
 
@@ -1114,6 +1412,7 @@ function main(): number {
   if (cmd === "flag") return cmdFlag(rest);
   if (cmd === "fork") return cmdFork(rest);
   if (cmd === "status") return cmdStatus();
+  if (cmd === "handoff") return cmdHandoff(rest);
 
   console.error(
     JSON.stringify({
@@ -1124,6 +1423,7 @@ function main(): number {
         "resolve <path>",
         "verify [--json] [--fast] [--base <ref>] [--strict-locks] [--allow-locked]",
         "status",
+        'handoff <set --objective "..." [--done ...] [--next ...] [--blockers ...] [--ref "<path> :: why"] [--ext-ref "<locator> :: why"] [--from A|B] | show | check | ack --have "<locator>" | clear>',
         "twin [--engine codex|claude] [--base main] [--dry-run]",
         "sweep [--engine claude|codex] [--dry-run]",
         "flag --type <conflict|stale> --summary <text> [--github]",

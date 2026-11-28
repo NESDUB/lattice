@@ -120,6 +120,45 @@ No shell or Bun required. Use the GitHub connector tools:
 4. **Log drift passively.** If you spot doc/code conflicts outside your task
    scope, `create_issue` with `labels: ["drift"]` and continue.
 
+## Session handoff (crosses modes)
+
+The verifier proves *correctness*; it carries no *intent*. When work passes to
+the next session — same agent after compaction, or a different agent, in any
+Mode A/B combination — record a handoff so the receiver inherits the plan **and
+the references you relied on**. It lives in the committed, unlocked file
+`handoff.json` at the repo root, so both local and web agents can read it.
+
+**Handing off (before you stop):**
+
+```bash
+bun run scripts/lattice.ts handoff set \
+  --objective "<the goal>" \
+  --next "<next action>" --done "<what's finished>" \
+  --blockers "<open question / HALT_SPEC_GAP>" \
+  --ref "src/schema/geometry.ts :: why it mattered" \
+  --ext-ref "https://…/spec :: external doc I coded against" \
+  --from A
+```
+
+Then **commit and push `handoff.json`** (Mode B writes the same file via an
+atomic Git Data commit). List *every* reference you actively used: in-repo files
+as `--ref`, and anything external you had locally (specs, design files, docs) as
+`--ext-ref`. The receiver can't know what you leaned on unless you name it.
+
+**Receiving (before you work) — this is a hard gate:**
+
+```bash
+bun run scripts/lattice.ts handoff check   # exits non-zero + "BLOCKED" if refs are unmet
+```
+
+If `BLOCKED`, **HALT and obtain the unmet references from the owner** — don't
+guess what a missing spec said. In-repo refs must exist on disk; confirm each
+external ref you've actually obtained with
+`handoff ack --have "<locator>"`, then re-run `check` until `READY`. Mode B
+agents read `handoff.json` via `fetch_file` and HALT the same way. `status`
+also surfaces the handoff and a `handoff_references_blocked` flag; run
+`handoff clear` once the work is picked up.
+
 ## Bootstrapping a new project from the template
 
 Lattice ships a one-line initializer that creates a GitHub repo from the public
