@@ -112,12 +112,21 @@ Override detection with `--name`, `--owner`, and `--layers` as needed.
 
 ## Install the Lattice Agent Skill
 
-Give any agent the full Lattice operating contract as a portable [Agent Skill](https://vercel.com/kb/guide/agent-skills-creating-installing-and-sharing-reusable-agent-context):
+Lattice ships as a portable [Agent Skill](https://vercel.com/kb/guide/agent-skills-creating-installing-and-sharing-reusable-agent-context) (`skills/lattice/SKILL.md`) so any compatible agent—**Claude Code, Codex CLI, Gemini CLI, GitHub Copilot, Cursor**—can load the full operating contract on demand instead of relying on chat memory. The skill teaches both modes (local Bun verifier loop and GitHub-MCP web agents), the mandatory trust-boundary rules, `HALT_SPEC_GAP`, and how to bootstrap or adopt a project.
+
+Install it with either tool:
 
 ```bash
-npx skills add NESDUB/lattice     # open skills CLI
-gh skill install NESDUB/lattice   # GitHub CLI
+npx skills add NESDUB/lattice      # open skills CLI (skills.sh ecosystem)
+gh skill install NESDUB/lattice    # GitHub CLI (preview)
 ```
+
+By default skills install into the current project's agent directory; pass `-g` (skills CLI) to install globally for your user. Pin a specific release with `gh skill install NESDUB/lattice lattice --pin v1.1.0`.
+
+Once installed, the skill auto-triggers whenever you work in a repo containing `AGENTS.md`, a `lattice/` directory, or `scripts/lattice.ts`—or whenever you mention the Proof Blackboard, `HALT_SPEC_GAP`, or spinning up a Lattice project.
+
+> [!TIP]
+> Preview the skill before installing with `gh skill preview NESDUB/lattice lattice`, or discover it via `gh skill search lattice`.
 
 ## What's Inside This Repo
 
@@ -133,6 +142,7 @@ Lattice is intentionally tiny—just a handful of focused files with zero npm de
 | `lattice/decisions.json` | Architectural decisions with priority levels and supersession links. | 🔒 Yes |
 | `lattice/active-rules.json` | Auto-compiled, conflict-free rule list for web agents (never hand-edit). | 🔒 Yes |
 | `scripts/lattice.ts` | The entire Lattice engine: rule solver, layer checker, lock guard, and local critics. | 🔒 Yes |
+| `skills/lattice/SKILL.md` | Installable Agent Skill packaging the operating contract (`npx skills add NESDUB/lattice`). | ✏️ Editable |
 | `.github/workflows/verify.yml` | Runs all checks on GitHub, blocks locked-file tampering on PRs, and posts the Proof Blackboard. | 🔒 Yes |
 | `.github/CODEOWNERS` | Marks guardrails, tests, and dependencies as owner-controlled. | 🔒 Yes |
 | `src/schema/geometry.ts` | Starter example module showing clean bottom-layer types. | ✏️ Editable |
