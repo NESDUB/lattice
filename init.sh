@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Lattice One-Line Project Initializer
+# Lattice One-Line Project Initializer (Unified Organism)
 #
 # Two modes:
 #
@@ -11,32 +11,14 @@
 #     Branch Ruleset on public repos. Requires: gh, bun, git.
 #
 #   ADOPT (--adopt, or no <repo-name> while inside an existing git repo):
-#     Pulls the Lattice harness files into your EXISTING repo in-place, stamps
-#     metadata, compiles rules, and verifies. Never creates a GitHub repo, never
-#     commits or pushes, and never touches your src/, tests/, README.md,
-#     package.json, or bun.lock. Requires: git, bun, curl (no gh needed).
-#
-# Usage:
-#   # New repo:
-#   curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- <repo-name> [options]
-#   # Adopt into the current repo (run from inside it):
-#   curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- --adopt [options]
-#
-# Options:
-#   --adopt               Adopt Lattice into the current git repo in-place
-#   --force               (adopt) Overwrite existing harness files if present
-#   --public              (new) Create a public repo (also enables Branch Ruleset)
-#   --private             (new) Create a private repo (default)
-#   --name "<Name>"       Human display name (default: derived from repo/folder name)
-#   --owner <handle>      GitHub handle (default: auto-detected)
-#   --layers <a,b,c>      Comma-separated layer order (default: schema,core,actions,ui)
-#   --template <org/repo> Template repo to pull from (default: NESDUB/lattice)
-#   -h, --help            Show this help message
+#     Pulls the unified Lattice harness files into your EXISTING repo in-place,
+#     stamps metadata, compiles rules, and verifies. Never creates a GitHub
+#     repo, never commits or pushes, and never touches your src/, tests/,
+#     README.md, package.json, or bun.lock. Requires: git, bun, curl.
 # ==============================================================================
 
 set -euo pipefail
 
-# Default configuration values
 TEMPLATE="NESDUB/lattice"
 VISIBILITY="--private"
 IS_PUBLIC=false
@@ -47,9 +29,6 @@ LAYERS="schema,core,actions,ui"
 ADOPT=false
 FORCE=false
 
-# Harness files copied into an existing repo during adopt mode. Deliberately
-# excludes src/, tests/, README.md, package.json, and bun.lock so a real
-# project's code and manifest are never touched.
 HARNESS_FILES=(
   "AGENTS.md"
   "CLAUDE.md"
@@ -58,15 +37,15 @@ HARNESS_FILES=(
   "lattice/axioms.json"
   "lattice/decisions.json"
   "lattice/active-rules.json"
+  "lattice/map.json"
+  "lattice/frontier.json"
   "scripts/lattice.ts"
+  "scripts/scivp-ui.sh"
   ".github/CODEOWNERS"
   ".github/workflows/verify.yml"
   ".github/workflows/export-bundle.yml"
 )
 
-# ------------------------------------------------------------------------------
-# Print CLI usage instructions
-# ------------------------------------------------------------------------------
 print_usage() {
   cat <<'EOF'
 Usage:
@@ -89,75 +68,37 @@ Options:
 EOF
 }
 
-# ------------------------------------------------------------------------------
-# Parse positional and flag arguments
-# ------------------------------------------------------------------------------
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -h|--help)
-      print_usage
-      exit 0
-      ;;
-    --adopt)
-      ADOPT=true
-      shift
-      ;;
-    --force)
-      FORCE=true
-      shift
-      ;;
-    --public)
-      VISIBILITY="--public"
-      IS_PUBLIC=true
-      shift
-      ;;
-    --private)
-      VISIBILITY="--private"
-      IS_PUBLIC=false
-      shift
-      ;;
+    -h|--help)  print_usage; exit 0 ;;
+    --adopt)    ADOPT=true; shift ;;
+    --force)    FORCE=true; shift ;;
+    --public)   VISIBILITY="--public"; IS_PUBLIC=true; shift ;;
+    --private)  VISIBILITY="--private"; IS_PUBLIC=false; shift ;;
     --name)
       [[ $# -ge 2 ]] || { echo "Error: --name requires a value." >&2; exit 1; }
-      DISPLAY_NAME="$2"
-      shift 2
-      ;;
+      DISPLAY_NAME="$2"; shift 2 ;;
     --owner)
       [[ $# -ge 2 ]] || { echo "Error: --owner requires a value." >&2; exit 1; }
-      OWNER="${2#@}"
-      shift 2
-      ;;
+      OWNER="${2#@}"; shift 2 ;;
     --layers)
       [[ $# -ge 2 ]] || { echo "Error: --layers requires a value." >&2; exit 1; }
-      LAYERS="$2"
-      shift 2
-      ;;
+      LAYERS="$2"; shift 2 ;;
     --template)
       [[ $# -ge 2 ]] || { echo "Error: --template requires a value." >&2; exit 1; }
-      TEMPLATE="$2"
-      shift 2
-      ;;
+      TEMPLATE="$2"; shift 2 ;;
     -*)
-      echo "Error: Unknown option '$1'." >&2
-      print_usage >&2
-      exit 1
-      ;;
+      echo "Error: Unknown option '$1'." >&2; print_usage >&2; exit 1 ;;
     *)
       if [[ -z "$REPO_NAME" ]]; then
         REPO_NAME="$1"
       else
-        echo "Error: Unexpected argument '$1'." >&2
-        print_usage >&2
-        exit 1
+        echo "Error: Unexpected argument '$1'." >&2; print_usage >&2; exit 1
       fi
-      shift
-      ;;
+      shift ;;
   esac
 done
 
-# ------------------------------------------------------------------------------
-# NEW REPO MODE — create a fresh GitHub repository from the template.
-# (Behavior unchanged from the original initializer.)
-# ------------------------------------------------------------------------------
 run_new_mode() {
   if [[ ! "$REPO_NAME" =~ ^[a-zA-Z0-9._-]+$ ]]; then
     echo "Error: Invalid repo name '$REPO_NAME'. Use letters, numbers, '.', '_', or '-'." >&2
@@ -196,7 +137,6 @@ run_new_mode() {
 
   cd "$REPO_NAME"
 
-  # Wait for GitHub's async template copy if the initial clone arrived empty
   if [[ ! -f "scripts/lattice.ts" ]]; then
     echo "==> Waiting for template files to finish populating on GitHub..."
     for _ in 1 2 3 4 5 6; do
@@ -213,8 +153,8 @@ run_new_mode() {
     exit 1
   fi
 
-  # Remove template-only bootstrap script from the newly created project
   rm -f init.sh
+  chmod +x scripts/lattice.ts scripts/scivp-ui.sh 2>/dev/null || true
 
   echo "==> Stamping Lattice metadata (${DISPLAY_NAME} | @${OWNER} | ${LAYERS})..."
   bun run scripts/lattice.ts init \
@@ -229,7 +169,6 @@ run_new_mode() {
     git push -u origin main
   fi
 
-  # Automatically enable the main Branch Ruleset on public repositories
   if [[ "$IS_PUBLIC" == true ]]; then
     echo "==> Applying Lattice Main Trust Wall ruleset (public repo)..."
     if gh api --method POST "repos/${FULL_REPO}/rulesets" --input - >/dev/null 2>&1 <<'EOF'
@@ -289,10 +228,6 @@ EOF
   echo "  Next:   cd ${REPO_NAME}"
 }
 
-# ------------------------------------------------------------------------------
-# ADOPT MODE — add the Lattice harness to an existing repo, in-place.
-# Requires only git, bun, curl. Never creates a repo, commits, or pushes.
-# ------------------------------------------------------------------------------
 run_adopt_mode() {
   for tool in git bun curl; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -303,7 +238,6 @@ run_adopt_mode() {
 
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "Error: Adopt mode must be run inside an existing git repository." >&2
-    echo "       Run 'git init' first, or pass a <repo-name> to create a new repo instead." >&2
     exit 1
   fi
 
@@ -311,7 +245,6 @@ run_adopt_mode() {
   REPO_ROOT="$(git rev-parse --show-toplevel)"
   cd "$REPO_ROOT"
 
-  # Refuse to clobber existing harness files unless --force is given.
   local conflicts=()
   local f
   for f in "${HARNESS_FILES[@]}"; do
@@ -324,24 +257,22 @@ run_adopt_mode() {
     exit 1
   fi
 
-  # Fetch each harness file from the template's main branch.
   local base="https://raw.githubusercontent.com/${TEMPLATE}/main"
-  echo "==> Fetching Lattice harness from ${TEMPLATE}@main..."
+  echo "==> Fetching unified Lattice harness from ${TEMPLATE}@main..."
   for f in "${HARNESS_FILES[@]}"; do
     mkdir -p "$(dirname "$f")"
     if ! curl -fsSL "$base/$f" -o "$f"; then
-      echo "Error: Failed to fetch '$f' from $base. Check the template name and your connection." >&2
+      echo "Error: Failed to fetch '$f' from $base." >&2
       exit 1
     fi
     echo "    + $f"
   done
+  chmod +x scripts/lattice.ts scripts/scivp-ui.sh
 
-  # Derive a display name from the repo's root folder, if not supplied.
   if [[ -z "$DISPLAY_NAME" ]]; then
     DISPLAY_NAME="$(basename "$REPO_ROOT" | tr '_-' ' ' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2)}1')"
   fi
 
-  # Derive the owner from the origin remote, falling back to gh if available.
   if [[ -z "$OWNER" ]]; then
     local remote_url
     remote_url="$(git remote get-url origin 2>/dev/null || true)"
@@ -354,15 +285,11 @@ run_adopt_mode() {
     fi
   fi
 
-  # Ensure Lattice runtime state is gitignored.
   if [[ ! -f .gitignore ]] || ! grep -qxF '.lattice/' .gitignore; then
     printf '%s\n' '.lattice/' >> .gitignore
     echo "    + .lattice/ appended to .gitignore"
   fi
 
-  # Stamp metadata, recompile rules, and verify. A non-zero exit here usually
-  # means the EXISTING project has type/test issues the verifier now surfaces,
-  # not a problem with adoption, so report it without aborting the script.
   echo "==> Stamping Lattice metadata (${DISPLAY_NAME}${OWNER:+ | @$OWNER} | ${LAYERS})..."
   local init_args=(init --name "$DISPLAY_NAME")
   [[ -n "$OWNER" ]] && init_args+=(--owner "$OWNER")
@@ -370,7 +297,7 @@ run_adopt_mode() {
 
   local verify_note=""
   if ! bun run scripts/lattice.ts "${init_args[@]}"; then
-    verify_note="  Note:   The verifier reported issues above — likely pre-existing in your"$'\n'"          codebase (type errors, failing tests). Review the Proof Blackboard."
+    verify_note="  Note:   The verifier reported issues above — likely pre-existing in your codebase. Review the Proof Blackboard."
   fi
 
   echo ""
@@ -379,16 +306,12 @@ run_adopt_mode() {
   [[ -n "$verify_note" ]] && echo "$verify_note"
   echo ""
   echo "Nothing was committed or pushed. Next steps:"
-  echo "  1) Review the additions:   git status"
-  echo "  2) Set your north star in: lattice/axioms.json (intent, non_goals, layer_order)"
-  echo "     and add rules in:       lattice/decisions.json (then: bun run scripts/lattice.ts compile)"
-  echo "  3) Commit when ready:      git add -A && git commit -m 'chore: adopt Lattice harness'"
-  echo "  4) Push — the 'Lattice Verify' GitHub Action will post the Proof Blackboard."
+  echo "  1) Review additions:      git status"
+  echo "  2) Customize North Star:  lattice/axioms.json (concept, pillars, non_goals, layer_order)"
+  echo "  3) Set Horizon Map:       lattice/map.json + lattice/frontier.json"
+  echo "  4) Commit & push:         git add -A && git commit -m 'chore: adopt Lattice harness'"
 }
 
-# ------------------------------------------------------------------------------
-# Decide which mode to run.
-# ------------------------------------------------------------------------------
 if [[ "$ADOPT" == true && -n "$REPO_NAME" ]]; then
   echo "Error: --adopt operates in-place and cannot be combined with a <repo-name>." >&2
   exit 1
@@ -399,7 +322,6 @@ if [[ "$ADOPT" == true ]]; then
 elif [[ -n "$REPO_NAME" ]]; then
   run_new_mode
 elif git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  # No repo name, but we're inside a git repo → adopt in-place.
   run_adopt_mode
 else
   echo "Error: Missing required <repo-name> (and not inside a git repository to adopt)." >&2

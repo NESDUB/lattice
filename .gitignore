@@ -1,4 +1,6 @@
-
-# Lattice local proof state, drift log, and speculative forks
+# Lattice local runtime state (Proof Blackboard, drift/realizations, acks, forks, host-verify logs)
 .lattice/
+
+# OS & package artifacts
 .DS_Store
+node_modules/

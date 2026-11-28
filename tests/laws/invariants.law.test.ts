@@ -7,7 +7,6 @@ import {
 } from "../../src/schema/geometry";
 
 // Seeded PRNG so starter property laws run with zero external dependencies.
-// Swap in `fast-check` once Flowform's package.json and full Action Registry exist.
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -18,7 +17,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-describe("Flowform Starter Mathematical Laws (DEC-002 / DEC-005)", () => {
+describe("Lattice Starter Mathematical Laws (DEC-002 / DEC-004)", () => {
   test("Law 1: Spatial bounding boxes remain finite, non-negative, and contain their centroid", () => {
     const rand = mulberry32(42);
     for (let i = 0; i < 200; i++) {
