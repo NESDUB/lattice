@@ -10,7 +10,7 @@ if [[ ! "$target" =~ ^[0-9a-f]{40}$ || ! "$expected_hash" =~ ^[0-9a-f]{64}$ ]]; 
   printf '%s\n' 'Usage: bash verify-scivp.sh <commit-sha> <script-sha256>' >&2
   exit 2
 fi
-ids=(prerequisites commit_parity consent isolated_checkout syntax_init syntax_scivp local_authorized_proof baseline script_auto_hash script_explicit_hash script_missing_with_hash mixed_entry legacy_entry invalid_flags display_only cleanup_handoff final_clean scratch_cleanup)
+ids=(prerequisites commit_parity consent isolated_checkout syntax_init syntax_scivp launcher_noninteractive launcher_yes_rejected local_authorized_proof baseline script_auto_hash script_explicit_hash script_missing_with_hash mixed_entry legacy_entry invalid_flags display_only cleanup_handoff final_clean scratch_cleanup)
 states=()
 executed=()
 codes=()
@@ -95,7 +95,7 @@ record prerequisites passed true 0
 
 # Refuse any changed scope before the explicitly authorized local --allow-locked check.
 [[ "$(git -C "$repo" rev-parse --verify "$target^{commit}" 2>/dev/null)" == "$target" ]] || fail commit_parity 1
-[[ "$(git -C "$repo" rev-parse "$target^" 2>/dev/null)" == "$base" ]] || fail commit_parity 1
+git -C "$repo" merge-base --is-ancestor "$base" "$target" || fail commit_parity 1
 [[ "$(hash_file "$0")" == "$expected_hash" ]] || fail commit_parity 1
 [[ "$(git -C "$repo" show "$target:tools/verify-scivp.sh" | { if command -v shasum >/dev/null 2>&1; then shasum -a 256; else sha256sum; fi; } | awk '{print $1}')" == "$expected_hash" ]] || fail commit_parity 1
 changed=$(git -C "$repo" diff --name-only "$base" "$target") || fail commit_parity 1
@@ -103,7 +103,7 @@ changed=$(git -C "$repo" diff --name-only "$base" "$target") || fail commit_pari
 record commit_parity passed true 0
 
 printf '%s\n' 'SCIVP: create a temporary detached Git worktree, write scratch handoff/Blackboard files, run Bun tests with the explicitly owner-authorized local --allow-locked flag, then remove the scratch worktree. No installs, sudo, push, merge or active checkout changes.' >&2
-printf '%s' 'Proceed? [y/N] ' >&2
+printf '%s' 'Approve the explicitly owner-authorized local --allow-locked check? [y/N] ' >&2
 if ! IFS= read -r answer; then blocked consent; fi
 case "$answer" in y|Y|yes|YES) record consent passed true 0;; *) record consent skipped true 1; exit 1;; esac
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/lattice-scivp.XXXXXXXX") || blocked isolated_checkout
@@ -117,6 +117,19 @@ bash -n init.sh >"$scratch/syntax-init.log" 2>&1 || fail syntax_init 1
 record syntax_init passed true 0
 bash -n tools/verify-scivp.sh >"$scratch/syntax-scivp.log" 2>&1 || fail syntax_scivp 1
 record syntax_scivp passed true 0
+
+# Exercise the trusted launcher refusal paths without any owner approval or fetch.
+# Do not simulate affirmative consent or execute a target script.
+if bun run scripts/lattice.ts host-verify --branch feat/single-command-verify --sha "$target" --script tools/verify-scivp.sh --sha256 "$expected_hash" --trusted-sha "$target" </dev/null >"$scratch/launcher.log" 2>&1; then
+  fail launcher_noninteractive 1
+fi
+grep -q 'requires an interactive owner TTY' "$scratch/launcher.log" || fail launcher_noninteractive 1
+record launcher_noninteractive passed true 0
+if bun run scripts/lattice.ts host-verify --yes true </dev/null >"$scratch/launcher.log" 2>&1; then
+  fail launcher_yes_rejected 1
+fi
+grep -q 'Invalid host-verify arguments' "$scratch/launcher.log" || fail launcher_yes_rejected 1
+record launcher_yes_rejected passed true 0
 
 cli() { bun run scripts/lattice.ts "$@"; }
 json_check() {

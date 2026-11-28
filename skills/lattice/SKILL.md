@@ -186,9 +186,10 @@ committed under the unlocked `tools/verify-<slug>.sh` path.
 ### Five-part delivery packet
 
 1. **Target:** branch, exact commit, CI Blackboard status, script path and SHA-256.
-2. **Run:** one copy-pasteable invocation from an existing repo; fetch and pin the
-   commit, verify the script hash before execution (or download then verify).
-   No placeholders or blind `curl | bash`. For the simple tier use one inline block.
+2. **Run:** one `host-verify` invocation from an owner-reviewed trusted checkout;
+   fetch and inspect the commit as data, verify the script hash and obtain explicit
+   real-TTY approval before any PR code executes. No placeholders or blind piping.
+   For the simple tier use one inline block.
 3. **Scope:** why host testing is required and which behaviors are checked.
 4. **Side effects and permissions:** explicitly disclose consequential changes,
    prerequisites, permissions and consent points; use `# WARNING:` comments
@@ -201,9 +202,9 @@ committed under the unlocked `tools/verify-<slug>.sh` path.
 1. Establish exact objective, mandatory checks, target commit and expected outcomes.
 2. Resolve governance and current CI proof; stop on conflicts, not weaker rules.
 3. Inspect host prerequisites and environment without collecting secrets.
-4. Verify exact commit and script SHA-256 before executing checks.
-5. Inspect local state; choose a clean scratch directory/worktree and preserve user work.
-6. Disclose side effects and request consent only for consequential actions.
+4. Verify the trusted launcher revision, exact target commit and script SHA-256 as data.
+5. Inspect local state and disclose worktree, host permissions and side effects.
+6. Obtain real-TTY owner consent in the trusted launcher BEFORE checkout/execution; then isolate scratch work.
 7. Execute deterministic checks in dependency order; capture each outcome and exit code.
 8. Pause only for genuine human input (GUI observation, permission or ambiguity).
 9. Emit sanitized, commit-bound structured evidence; mandatory incomplete checks fail.
@@ -272,7 +273,49 @@ the handoff. The schema remains backward-compatible:
 `{ reason, commands[], expect[], cleanup?, script?, script_sha256? }`.
 Script-only handoffs have an empty commands array. `status` and `handoff show`
 surface `handoff_pending_local_verify` and the metadata. All commands, scripts and
-cleanup are **display only**; never execute them automatically.
+cleanup are **display only** in status/handoff; never execute them automatically.
+
+### Trusted host launcher (SCIVP v2)
+
+Use the owner-reviewed launcher on `main`, or a separately reviewed, pinned
+launcher revision (`--trusted-sha`). The launcher cannot bootstrap trust in its
+own code. Never run a newly proposed launcher until the owner independently
+reviews and trusts that exact revision. A clean matching Git blob is a
+consistency check, not proof of owner approval.
+
+`bun run scripts/lattice.ts host-verify --branch <branch> --sha <commit> --script tools/verify-<slug>.sh --sha256 <digest>`
+
+Or `bun run scripts/lattice.ts host-verify --from-branch <branch> [--sha <commit>]`
+reads committed `handoff.json` as data and displays its reason, expectations,
+and any side-effect/permission notes. Its own checksum is not authentication;
+prefer an independently supplied target SHA. The launcher requires an actual
+TTY, offers `[v]` (escaped source view), `[y]` (approve) and `[N]` (deny), and
+has no `--yes` bypass. No PR checkout, filters or code execution occurs before
+approval. Git fetch uses the existing trusted local Git configuration and
+credential helpers and updates object storage; a unique temporary ref is removed.
+After approval it checks out a detached temporary worktree and executes only the
+pinned Bash script, with the commit and checksum as its two arguments. Prompts
+and progress go to stderr; stdout must contain a single evidence JSON object.
+Scripts may still access the owner's filesystem/network; a worktree is not a
+security sandbox. Review transitive code too. Sensitive env vars are not passed
+by default; this is not a guarantee against malicious approved code.
+
+The launcher validates child schema, commit/hash, unique checks and mandatory
+pass criteria against the child exit code, emits a short summary, writes an
+allowlisted report to ignored `.lattice/last-host-verify.json`, and attempts
+clipboard copy (`pbcopy`, `wl-copy`, `xclip`). Child assertions are not independent
+proof. No raw stdout/stderr or arbitrary child metadata is saved or posted.
+Optional `--post-pr <number>` verifies the same-repo PR head and prompts again
+before posting via `gh`; this is authenticated account attribution, not a
+cryptographic signature. No post on denial. Failed delivery is separate from
+host acceptance. CI remains independently enforced.
+
+### Script lifecycle
+
+Task-specific `tools/verify-*.sh` are ephemeral by default. Remove before merge
+or promote a recurring regression check into permanent tests with owner approval
+where required. A changed commit invalidates prior completion claims: retain
+original evidence with its original SHA and requalify the final commit.
 
 ## Bootstrapping a new project from the template
 

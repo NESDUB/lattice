@@ -192,7 +192,8 @@ CI PASS does not prove runtime behavior that requires the host. For one or two
 read-only diagnostic commands, the agent may provide an inline block. Multi-step
 checks use the **Single-Command Interactive Verification Protocol (SCIVP)**:
 one repo-tracked Bash script under unlocked `tools/verify-*.sh`, pinned to a
-commit and verified by SHA-256 before execution.
+commit and verified by SHA-256 before execution. SCIVP v2 requires the owner-reviewed
+`host-verify` launcher to obtain interactive consent before any PR code runs.
 
 The agent provides the target (branch, commit, CI status, script path/hash), one
 invocation, scope, side effects/permissions, and acceptance criteria with
@@ -216,7 +217,23 @@ or supplied with `--verify-script-sha256` (64 hex characters); a supplied hash
 must match a present file. Invalid flags leave the handoff untouched.
 `status` and `handoff show` expose `handoff_pending_local_verify` and
 `verify_local` metadata; commands, script and cleanup are display-only and never
-auto-executed. The owner reviews and executes the verification.
+auto-executed. The owner reviews and invokes the trusted launcher:
+
+```bash
+bun run scripts/lattice.ts host-verify --from-branch feat/example
+```
+
+For an independently pinned target use `--branch`, `--sha`, `--script` and
+`--sha256`; `--trusted-sha` permits an explicitly owner-reviewed launcher commit
+outside `main`. The launcher fetches data, verifies hashes, displays `[v/y/N]`
+and requires a real TTY. It runs the approved script in a detached worktree
+(not a security sandbox), prints a summary, saves `.lattice/last-host-verify.json`
+and copies sanitized evidence to the clipboard when available. Optional
+`--post-pr <number>` requires separate consent and an exact matching PR head;
+comments are authenticated, not cryptographically signed. Task-specific scripts
+are removed before merge or promoted into permanent checks, and changed commits
+require fresh qualification. Never execute a proposed launcher before independent
+owner review.
 
 ## Customizing for Your Project
 

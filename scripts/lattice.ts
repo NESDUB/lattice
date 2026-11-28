@@ -1,10 +1,13 @@
 #!/usr/bin/env bun
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
+  readSync,
+  renameSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -13,6 +16,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
 
 type DecisionStatus = "active" | "superseded";
 
@@ -1455,6 +1459,270 @@ function cmdStatus(): number {
   return 0;
 }
 
+
+// SCIVP v2. This command is opt-in only; never called from handoff/status.
+// The owner must first trust the launcher revision itself. A self-check cannot
+// bootstrap trust in arbitrary code already executing.
+function hostPrompt(question: string): string {
+  process.stderr.write(question);
+  const byte = Buffer.alloc(1);
+  let line = "";
+  while (line.length < 128) {
+    const n = readSync(0, byte, 0, 1, null);
+    if (n === 0 || byte[0] === 10) return line.trim().toLowerCase();
+    if (byte[0] !== 13) line += String.fromCharCode(byte[0]);
+  }
+  return "";
+}
+
+const HOST_SHA = /^[0-9a-f]{40}$/;
+const HOST_HASH = /^[0-9a-f]{64}$/;
+const HOST_SCRIPT = /^tools\/verify-[a-zA-Z0-9][a-zA-Z0-9._-]*\.sh$/;
+const HOST_STATUSES = ["executed", "passed", "failed", "skipped", "blocked", "unverified"] as const;
+type HostOutcome = typeof HOST_STATUSES[number];
+interface HostCheck {
+  id: string;
+  mandatory: boolean;
+  executed: boolean;
+  status: HostOutcome;
+  exit_code: number | null;
+}
+
+// Only allowlisted fields cross the evidence boundary. Child reports are
+// assertions, not independently authenticated measurements.
+function hostChecks(raw: unknown, sha: string, hash: string): { checks: HostCheck[]; passed: boolean } {
+  if (!raw || typeof raw !== "object") throw Error("Invalid evidence object.");
+  const r = raw as Record<string, unknown>;
+  if (r.schema_version !== "1.0" || r.scope !== "host_acceptance_only" ||
+      r.commit_sha !== sha || r.script_sha256 !== hash ||
+      (r.status !== "passed" && r.status !== "failed") ||
+      !Array.isArray(r.checks) || r.checks.length < 1 || r.checks.length > 500) {
+    throw Error("Evidence schema or target mismatch.");
+  }
+  const seen = new Set<string>();
+  const checks: HostCheck[] = r.checks.map((value: unknown) => {
+    if (!value || typeof value !== "object") throw Error("Invalid check.");
+    const c = value as Record<string, unknown>;
+    if (typeof c.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(c.id) || seen.has(c.id) ||
+        typeof c.mandatory !== "boolean" || typeof c.executed !== "boolean" ||
+        !HOST_STATUSES.includes(c.status as HostOutcome) ||
+        !(c.exit_code === null || (typeof c.exit_code === "number" && Number.isInteger(c.exit_code) && c.exit_code >= 0 && c.exit_code <= 255)) ||
+        (c.status === "passed" && (c.executed !== true || c.exit_code !== 0)) ||
+        ((c.status === "failed" || c.status === "executed") && !c.executed)) {
+      throw Error("Malformed or contradictory check evidence.");
+    }
+    seen.add(c.id);
+    return { id: c.id, mandatory: c.mandatory, executed: c.executed, status: c.status as HostOutcome, exit_code: c.exit_code as number | null };
+  });
+  if (!checks.some(c => c.mandatory)) throw Error("No mandatory checks.");
+  return { checks, passed: r.status === "passed" && checks.every(c => !c.mandatory || c.status === "passed") };
+}
+
+function cmdHostVerify(args: string[]): number {
+  const allowed = new Set(["--branch", "--from-branch", "--sha", "--script", "--sha256", "--trusted-sha", "--post-pr"]);
+  const opts = new Map<string, string>();
+  const die = (message: string): never => { throw Error(message); };
+  for (let i = 0; i < args.length; i += 2) {
+    const flag = args[i], val = args[i + 1];
+    if (!allowed.has(flag) || opts.has(flag) || !val || val.startsWith("--")) {
+      console.error("Invalid host-verify arguments; no --yes or noninteractive override.");
+      return 1;
+    }
+    opts.set(flag, val);
+  }
+  if (!process.stdin.isTTY || !process.stderr.isTTY) {
+    console.error("BLOCKED: host-verify requires an interactive owner TTY.");
+    return 1;
+  }
+  const discovery = opts.has("--from-branch");
+  const branch = opts.get("--from-branch") ?? opts.get("--branch") ?? "";
+  let sha = opts.get("--sha") ?? "", path = opts.get("--script") ?? "", hash = opts.get("--sha256")?.toLowerCase() ?? "";
+  const trustPin = opts.get("--trusted-sha");
+  const post = opts.get("--post-pr");
+  if (!branch || branch.startsWith("-") || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/.test(branch) ||
+      (discovery && (opts.has("--branch") || opts.has("--script") || opts.has("--sha256"))) ||
+      (!discovery && (!HOST_SHA.test(sha) || !HOST_SCRIPT.test(path) || !HOST_HASH.test(hash))) ||
+      (sha && !HOST_SHA.test(sha)) || (trustPin && !HOST_SHA.test(trustPin)) ||
+      (post && !/^[1-9][0-9]{0,9}$/.test(post))) {
+    console.error("Usage: host-verify --branch <branch> --sha <commit> --script tools/verify-<slug>.sh --sha256 <digest> | --from-branch <branch> [--sha <commit>] [--trusted-sha <owner-reviewed-commit>] [--post-pr <number>]");
+    return 1;
+  }
+  const start = Date.now();
+  const ref = "refs/lattice/host-verify/" + randomUUID();
+  let refCreated = false, scratch = "", work = "", workAdded = false;
+  let ownerApproved = false, childExit: number | null = null;
+  let checks: HostCheck[] = [], childPassed = false, cleanupOK = true, reason = "blocked";
+  let trusted = "";
+  // No shell interpolation, no repository hooks, no submodule fetch/checkout.
+  const git = (argv: string[], cwd = ROOT) => spawnSync("git", ["-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", ...argv], { cwd, encoding: "utf8", maxBuffer: 2 * 1024 * 1024 });
+  const gitText = (argv: string[], cwd = ROOT): string => {
+    const result = git(argv, cwd);
+    if (result.status !== 0) die("Git operation failed: " + argv[0]);
+    return (result.stdout ?? "").trim();
+  };
+  const blob = (commit: string, rel: string): Buffer => {
+    const row = gitText(["ls-tree", commit, "--", rel]);
+    const match = /^(100644|100755) blob ([0-9a-f]{40})\t(.+)$/.exec(row);
+    if (!match || match[3] !== rel) return die("Target is not a regular committed file.");
+    const size = Number(gitText(["cat-file", "-s", match[2]]));
+    if (!Number.isSafeInteger(size) || size < 1 || size > 1024 * 1024) return die("Committed file size outside inspection limit.");
+    const result = spawnSync("git", ["-c", "core.hooksPath=/dev/null", "cat-file", "blob", match[2]], { cwd: ROOT, maxBuffer: 2 * 1024 * 1024 });
+    if (result.status !== 0 || !result.stdout || result.stdout.length !== size) return die("Cannot read committed blob.");
+    return result.stdout;
+  };
+  const safeDisplay = (value: unknown): string => JSON.stringify(value).replace(/[\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  try {
+    if (gitText(["rev-parse", "--show-toplevel"]) !== realpathSync(ROOT)) die("Launcher must be in the repository root checkout.");
+    trusted = gitText(["rev-parse", "HEAD"]);
+    if (!HOST_SHA.test(trusted)) die("Invalid launcher commit.");
+    if (trustPin ? trustPin !== trusted : gitText(["symbolic-ref", "--short", "HEAD"]) !== "main") {
+      die("Use owner-reviewed main or explicitly pin the reviewed launcher commit with --trusted-sha.");
+    }
+    const launcher = join(ROOT, "scripts", "lattice.ts");
+    if (realpathSync(launcher) !== join(realpathSync(ROOT), "scripts", "lattice.ts") ||
+        !readFileSync(launcher).equals(blob(trusted, "scripts/lattice.ts"))) die("Launcher differs from its reviewed Git revision.");
+    gitText(["check-ref-format", "refs/heads/" + branch]);
+    console.error("Launcher revision (owner must have reviewed/trusted it): " + trusted);
+    console.error("Fetching target as data; updates temporary Git ref/object storage using existing Git credentials/config.");
+    // Mark ownership before fetch so an interrupted/failed fetch also attempts cleanup.
+    refCreated = true;
+    gitText(["fetch", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "origin", "refs/heads/" + branch + ":" + ref]);
+    const fetched = gitText(["rev-parse", ref + "^{commit}"]);
+    if (!HOST_SHA.test(fetched) || (sha && sha !== fetched)) die("Fetched commit does not match the requested pin.");
+    sha = fetched;
+    let metadata: Record<string, unknown> | undefined;
+    if (discovery) {
+      const handoff = JSON.parse(blob(sha, "handoff.json").toString("utf8")) as { verify_local?: unknown };
+      if (!handoff.verify_local || typeof handoff.verify_local !== "object") die("Missing verify_local script handoff.");
+      metadata = handoff.verify_local as Record<string, unknown>;
+      path = typeof metadata.script === "string" ? metadata.script : "";
+      hash = typeof metadata.script_sha256 === "string" ? metadata.script_sha256.toLowerCase() : "";
+      if (typeof metadata.reason !== "string" || !metadata.reason.trim() ||
+          !Array.isArray(metadata.expect) || !metadata.expect.length ||
+          !metadata.expect.every(x => typeof x === "string" && x.trim())) die("Invalid handoff verification scope.");
+    }
+    if (!HOST_SCRIPT.test(path) || !HOST_HASH.test(hash)) die("Invalid verification script path or checksum.");
+    const bytes = blob(sha, path);
+    if (sha256(bytes) !== hash) die("Script SHA-256 mismatch.");
+    console.error("Target branch: " + branch + "\nCommit: " + sha + "\nScript: " + path + "\nSHA-256: " + hash);
+    if (metadata) {
+      console.error("Untrusted handoff metadata (display only): " + safeDisplay({ reason: metadata.reason, expect: metadata.expect, cleanup: metadata.cleanup, side_effects: metadata.side_effects, permissions: metadata.permissions, commands: metadata.commands }));
+      console.error("The checksum from handoff.json proves integrity, not authenticity.");
+    }
+    console.error("WARNING: after approval, a detached temporary worktree and Bash script run with your user filesystem/network permissions. A worktree is NOT a security sandbox. Review transitive code and side effects; no handoff commands or cleanup strings are auto-executed. Sanitized evidence is saved locally and copied to clipboard when available.");
+    if (post) console.error("Optional PR posting requires a separate confirmation after execution.");
+    for (;;) {
+      const answer = hostPrompt("[v] View script  [y] Approve execution  [N] Cancel: ");
+      if (answer === "v") {
+        // Quote each line: terminal escapes and deceptive control characters are not rendered.
+        bytes.toString("utf8").split("\n").forEach((line, i) => console.error(String(i + 1).padStart(4) + " " + safeDisplay(line)));
+      } else if (answer === "y") { ownerApproved = true; break; }
+      else { reason = "owner_declined"; break; }
+    }
+    if (ownerApproved) {
+      reason = "execution_failed";
+      scratch = mkdtempSync(join(tmpdir(), "lattice-host-verify-"));
+      work = join(scratch, "worktree");
+      gitText(["worktree", "add", "--detach", work, sha]);
+      workAdded = true;
+      const script = join(work, path);
+      if (gitText(["rev-parse", "HEAD"], work) !== sha ||
+          realpathSync(script) !== join(realpathSync(work), path) ||
+          !statSync(script).isFile() || sha256(readFileSync(script)) !== hash) die("Isolated checkout integrity mismatch.");
+      // Limit accidental inheritance of token-bearing environment variables.
+      // Not a sandbox: scripts can still access the invoking user's files.
+      const env: NodeJS.ProcessEnv = {};
+      for (const key of ["PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "TERM", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR"]) {
+        if (process.env[key] !== undefined) env[key] = process.env[key];
+      }
+      const run = spawnSync("bash", ["--noprofile", "--norc", script, sha, hash], {
+        cwd: work, env, encoding: "utf8", stdio: ["inherit", "pipe", "inherit"], maxBuffer: 2 * 1024 * 1024,
+      });
+      childExit = run.status;
+      if (run.error || childExit === null) die("Script execution interrupted or output limit exceeded.");
+      // Contract: prompts/progress on stderr; final standalone JSON on stdout.
+      const result = hostChecks(JSON.parse((run.stdout ?? "").trim()), sha, hash);
+      checks = result.checks;
+      childPassed = childExit === 0 && result.passed;
+      reason = childPassed ? "checks_passed" : "checks_failed";
+    }
+  } catch (err) {
+    // Avoid printing arbitrary subprocess logs or untrusted parser input.
+    console.error(ownerApproved ? "Host verification did not produce acceptable evidence." : "Host verification blocked before approval.");
+    reason = ownerApproved ? "execution_or_evidence_error" : "preflight_error";
+  } finally {
+    if (workAdded || (work && existsSync(work))) {
+      if (git(["worktree", "remove", "--force", work]).status !== 0) cleanupOK = false;
+    }
+    if (scratch) {
+      if (work && existsSync(work)) cleanupOK = false;
+      else {
+        try { rmSync(scratch, { recursive: true, force: true }); }
+        catch (err) { cleanupOK = false; }
+      }
+    }
+    if (refCreated && git(["update-ref", "-d", ref]).status !== 0) cleanupOK = false;
+  }
+  const passed = ownerApproved && childPassed && cleanupOK;
+  const counts = { passed: 0, failed: 0, skipped: 0, blocked: 0, unverified: 0 };
+  for (const c of checks) counts[c.status === "executed" ? "unverified" : c.status]++;
+  const report = {
+    schema_version: "1.0", scope: "host_acceptance_only", commit_sha: HOST_SHA.test(sha) ? sha : null,
+    script_sha256: HOST_HASH.test(hash) ? hash : null, launcher_sha: trusted || null,
+    host: { os: process.platform, arch: process.arch, bun: process.versions.bun ?? "unknown" },
+    status: passed ? "passed" : ownerApproved ? "failed" : "blocked", owner_approved: ownerApproved,
+    duration_ms: Date.now() - start, child_exit_code: childExit, cleanup_passed: cleanupOK,
+    reason, counts, checks, ci_acceptance: "unverified",
+    note: "Owner-approved script assertions, not signed or independently authenticated evidence; strict CI is separate.",
+  };
+  const evidence = JSON.stringify(report, null, 2) + "\n";
+  console.error("\nHOST ACCEPTANCE: " + report.status.toUpperCase());
+  console.error("Passed: " + counts.passed + "  Failed: " + counts.failed + "  Skipped: " + counts.skipped);
+  console.error("Blocked: " + counts.blocked + "  Unverified: " + counts.unverified + "  Cleanup: " + (cleanupOK ? "PASS" : "FAIL"));
+  console.error("Commit: " + (report.commit_sha ?? "unresolved"));
+  console.error("Duration: " + (report.duration_ms / 1000).toFixed(2) + "s");
+  // Denying execution leaves no evidence/clipboard side effect beyond fetch metadata.
+  if (!ownerApproved) { console.log(evidence.trim()); return 1; }
+  let deliveryOK = true;
+  try {
+    mkdirSync(LATTICE_DIR, { recursive: true, mode: 0o700 });
+    if (realpathSync(LATTICE_DIR) !== join(realpathSync(ROOT), ".lattice")) die("Unsafe evidence directory.");
+    const temp = join(LATTICE_DIR, "host-verify-" + randomUUID() + ".tmp");
+    try {
+      writeFileSync(temp, evidence, { flag: "wx", mode: 0o600 });
+      renameSync(temp, join(LATTICE_DIR, "last-host-verify.json"));
+    } finally { if (existsSync(temp)) rmSync(temp); }
+    console.error("Evidence: .lattice/last-host-verify.json");
+  } catch (err) { deliveryOK = false; console.error("Could not save local evidence."); }
+  const markdown = "## Lattice host verification\n\n" + "Status: " + report.status + "\n\n" + String.fromCharCode(96,96,96) + "json\n" + evidence + String.fromCharCode(96,96,96) + "\n";
+  const clipboard = process.platform === "darwin" ? [["pbcopy"]] : [["wl-copy"], ["xclip", "-selection", "clipboard"]];
+  if (clipboard.some(cmd => spawnSync(cmd[0], cmd.slice(1), { input: markdown, stdio: ["pipe", "ignore", "ignore"], timeout: 5000 }).status === 0)) {
+    console.error("Copied sanitized evidence report to clipboard.");
+  } else console.error("Clipboard unavailable; copy the JSON report below.");
+  if (post) {
+    try {
+      const origin = gitText(["remote", "get-url", "origin"]);
+      const repoMatch = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/.exec(origin);
+      if (!repoMatch) die("Cannot establish GitHub origin repository.");
+      const repo = repoMatch[1];
+      const view = runCmd(["gh", "pr", "view", post, "--repo", repo, "--json", "headRefOid,headRefName,isCrossRepository"]);
+      if (view.code !== 0) die("Cannot inspect target PR.");
+      const pr = JSON.parse(view.stdout);
+      if (pr.headRefOid !== sha || pr.headRefName !== branch || pr.isCrossRepository !== false) die("PR head does not match verified target.");
+      if (hostPrompt("Post sanitized evidence to PR #" + post + " as your authenticated GitHub account? [y/N] ") === "y") {
+        // Re-check just before posting; evidence always carries its exact commit.
+        const again = runCmd(["gh", "pr", "view", post, "--repo", repo, "--json", "headRefOid"]);
+        if (again.code !== 0 || JSON.parse(again.stdout).headRefOid !== sha) die("PR moved; refusing stale post.");
+        const posted = runCmd(["gh", "pr", "comment", post, "--repo", repo, "--body-file", "-"], ROOT, markdown);
+        if (posted.code !== 0) die("PR comment failed.");
+        console.error("Posted authenticated (not cryptographically signed) PR evidence.");
+      } else console.error("PR posting declined.");
+    } catch (err) { deliveryOK = false; console.error("Optional PR evidence delivery failed; local report retained."); }
+  }
+  console.log(evidence.trim());
+  return passed && deliveryOK ? 0 : 1;
+}
+
 function main(): number {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === "init") return cmdInit(rest);
@@ -1488,6 +1756,7 @@ function main(): number {
   if (cmd === "sweep") return cmdSweep(rest);
   if (cmd === "flag") return cmdFlag(rest);
   if (cmd === "fork") return cmdFork(rest);
+  if (cmd === "host-verify") return cmdHostVerify(rest);
   if (cmd === "status") return cmdStatus();
   if (cmd === "handoff") return cmdHandoff(rest);
 
@@ -1500,6 +1769,7 @@ function main(): number {
         "resolve <path>",
         "verify [--json] [--fast] [--base <ref>] [--strict-locks] [--allow-locked]",
         "status",
+        "host-verify --branch <branch> --sha <commit> --script tools/verify-<slug>.sh --sha256 <digest> | --from-branch <branch> [--sha <commit>] [--trusted-sha <reviewed-commit>] [--post-pr <number>]",
         'handoff <set --objective "..." [--done ...] [--next ...] [--blockers ...] [--ref "<path> :: why"] [--ext-ref "<locator> :: why"] [--verify-reason ... (--verify-cmd ... | --verify-script tools/verify-<slug>.sh [--verify-script-sha256 <hex>]) --verify-expect ... [--verify-cleanup ...]] [--from A|B] | show | check | ack --have "<locator>" | clear>',
         "twin [--engine codex|claude] [--base main] [--dry-run]",
         "sweep [--engine claude|codex] [--dry-run]",
