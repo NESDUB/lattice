@@ -1,0 +1,20 @@
+# Replace @NESDUB with your GitHub username or team handle.
+# Enforce with a Branch Ruleset requiring Code Owner review on main.
+
+# 1. Agent Bootstrap & Owner Axioms
+/AGENTS.md               @NESDUB
+/lattice/axioms.json     @NESDUB
+/lattice/decisions.json  @NESDUB
+
+# 2. Harness & CI Trust Wall
+/scripts/lattice.ts      @NESDUB
+/.github/                @NESDUB
+
+# 3. Verification Oracles & Supply Chain (Slopsquatting Defense)
+/tests/                  @NESDUB
+/package.json            @NESDUB
+/bun.lock                @NESDUB
+# 4. Local Agent Adapters & Hooks
+/CLAUDE.md               @NESDUB
+/GEMINI.md               @NESDUB
+/.claude/                @NESDUB
