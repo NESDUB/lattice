@@ -1,3 +1,5 @@
+import { area } from "../core/rect";
+
 export interface BoundingBox {
   readonly x: number;
   readonly y: number;
