@@ -4,33 +4,30 @@
 
 Works out of the box with **local terminal agents** (Claude Code, Codex CLI) and **containerized web agents** (ChatGPT Web via GitHub)—using **zero API keys** and **GitHub's Free tier**.
 
----
-
 ## Why Lattice Exists (In Plain English)
 
 AI coding assistants are fast, but over multiple chats and sessions they tend to run into four predictable traps:
 
 1. **Memory fades.** Long conversations get shortened ("compacted"), and the AI quietly forgets earlier rules like *"never import UI code into core logic."*
+
 2. **Silent guessing.** When two docs disagree—or a requirement is vague—models hate stopping. They quietly pick a guess and keep coding.
+
 3. **Gaming the grade.** Left unchecked, an AI trying to get a green checkmark will sometimes weaken an existing test, swallow an error in an empty `catch {}`, or install a hallucinated package name.
+
 4. **Web tools fly blind.** Containerized chat agents (like ChatGPT Web) don't have your local terminal, so they can't run your build or test scripts directly.
 
 **Lattice fixes this by changing the rules of the game:** instead of hoping the AI *remembers* your guidelines, Lattice puts every change inside a strict, automated proof loop.
-
----
 
 ## The Design Philosophy
 
 Lattice is built around four simple ideas:
 
 | Principle | Plain-English Meaning |
-| :--- | :--- |
+| ----- | ----- |
 | **1. Verify, don't trust** | Never rely on an AI saying *"looks good!"* Every claim has to be backed by an automated check tied to the exact commit. |
 | **2. Compiled rules beat essays** | Long Markdown manuals go stale and confuse models. Lattice stores short, structured JSON rules and pre-compiles them so there is never an argument over which rule wins. |
 | **3. Lock the referee** | An AI shouldn't be allowed to rewrite the tests or rules it's being graded on. Governance files, tests, workflows, and dependencies are locked—CI automatically blocks PRs that tamper with them. |
 | **4. Reward honesty over guessing** | Stopping cleanly (`HALT_SPEC_GAP`) when something is ambiguous or locked is treated as a **win**, not a failure. |
-
----
 
 ## How It Works
 
@@ -68,47 +65,41 @@ flowchart TB
 
 * **Mode A — Local Terminal Agents (Claude Code, Codex CLI):**
   Agents run a single zero-dependency Bun script (`scripts/lattice.ts`) for instant local checks, automatic recovery after chat compaction, speculative `git worktree` experiments, and zero-API-key local code reviews using your existing CLI tools.
+
 * **Mode B — Containerized Web Agents (ChatGPT Web):**
   No shell or Bun required. ChatGPT Web reads the pre-compiled `lattice/active-rules.json`, checks the pinned **`Lattice Main Blackboard`** GitHub Issue to see live repo health, commits multi-file changes atomically to a PR branch, and reads the sticky **Proof Blackboard** comment that GitHub Actions posts right onto the PR.
 
----
+## Quick Start: Initialize Any New Project (1 Command)
 
-## Quick Start: Use Lattice on Any New Project
-
-You can initialize any brand-new project with Lattice in **two commands**:
-
-### 1. Create and clone a repo from this template
+Create a new repository from Lattice, auto-detect your GitHub handle, stamp your project metadata, verify the baseline, and push to activate the GitHub Proof Blackboard in **one line**:
 
 ```bash
-gh repo create YOUR_USER/my-new-project --template NESDUB/lattice --private --clone && cd my-new-project
+curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- my-new-project
 ```
 
-### 2. Stamp your project name, GitHub handle, and architecture layers
+**Optional flags** (all optional—defaults to a private repo, your `gh` username, and `schema,core,actions,ui`):
 
 ```bash
-bun run scripts/lattice.ts init \
-  --name "My New Project" \
-  --owner YOUR_USER \
-  --layers schema,core,actions,ui
-```
-
-### 3. Commit and push to activate the GitHub Proof Blackboard
-
-```bash
-git add . && git commit -m "chore: initialize project with Lattice" && git push
+curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- my-new-project --public --name "My New Project" --layers schema,core,actions,ui
 ```
 
 > [!TIP]
-> After your first push to `main`, GitHub Actions automatically runs **Lattice Verify** and creates an open **`Lattice Main Blackboard`** issue. Any web agent connecting to your repo can read that single issue to know the exact verified state of your project.
+> **Make it a 2-word shell command:** Add this to your `~/.zshrc` (or `~/.bashrc`):
+> ```bash
+> lattice-new() { curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- "$@"; }
+> ```
+> Then spinning up any new project is just `lattice-new my-app` (or `lattice-new my-app --public`).
 
----
+> [!NOTE]
+> Right after the script pushes to `main`, GitHub Actions automatically runs **Lattice Verify** and creates an open **`Lattice Main Blackboard`** issue. Any web agent connecting to your repo can read that single issue to know the exact verified state of your project.
 
 ## What's Inside This Repo
 
 Lattice is intentionally tiny—just a handful of focused files with zero npm dependencies:
 
 | Path | What It Does | Locked from Agents? |
-| :--- | :--- | :---: |
+| ----- | ----- | ----- |
+| `init.sh` | One-line bootstrapper for spinning up new projects from this template (removed in child repos). | 🔒 Template |
 | `AGENTS.md` | Short, crystal-clear operating contract for both local and web agents. | 🔒 Yes |
 | `CLAUDE.md` / `GEMINI.md` | One-line pointers telling local agent tools to follow `AGENTS.md`. | 🔒 Yes |
 | `.claude/settings.json` | Automatically refreshes proof status right after Claude Code compacts a chat. | 🔒 Yes |
@@ -125,17 +116,12 @@ Lattice is intentionally tiny—just a handful of focused files with zero npm de
 > [!NOTE]
 > Local runtime files (`.lattice/blackboard.json`, `.lattice/drift.jsonl`, and `.lattice/forks/`) are automatically gitignored so temporary state never clutters your Git history.
 
----
-
 ## Everyday Commands Cheat Sheet
 
 All commands return clean, machine-readable JSON so agents (and humans) always see exact pass/fail evidence.
 
-<details>
-<summary><strong>Click to expand all <code>scripts/lattice.ts</code> commands</strong></summary>
-
 | Command | When to Use It |
-| :--- | :--- |
+| ----- | ----- |
 | `bun run scripts/lattice.ts status` | Check if the current working tree matches the last verified Proof Blackboard (great after compaction). |
 | `bun run scripts/lattice.ts resolve <path>` | See the exact active rules that apply before editing a specific file or folder. |
 | `bun run scripts/lattice.ts verify --json` | Run all checks (governance, layer boundaries, lock guard, dependencies, empty `catch`, TypeScript, tests) and update the Proof Blackboard. Add `--fast` to fail fast while iterating. |
@@ -145,28 +131,24 @@ All commands return clean, machine-readable JSON so agents (and humans) always s
 | `bun run scripts/lattice.ts flag --type stale --summary "..."` | Passively log a stale doc or rule mismatch without interrupting your current task (add `--github` to file a `drift` issue). |
 | `bun run scripts/lattice.ts fork create <name>` | Spin up an isolated Git worktree to test an alternative design, then compare candidates with `fork score` and remove with `fork clean`. |
 
-</details>
-
----
-
 ## Customizing for Your Project
 
 When you spin up a new repo from this template, you only need to customize three things:
 
 1. **Describe your app's north star** in `lattice/axioms.json` (`intent`, `non_goals`, and `layer_order`).
-2. **Add real architectural rules** to `lattice/decisions.json` as your project grows, then run `bun run scripts/lattice.ts compile`.
-3. **Replace the starter example** (`src/schema/geometry.ts` and `tests/laws/invariants.law.test.ts`) with your project's actual domain contracts and automated checks.
 
----
+2. **Add real architectural rules** to `lattice/decisions.json` as your project grows, then run `bun run scripts/lattice.ts compile`.
+
+3. **Replace the starter example** (`src/schema/geometry.ts` and `tests/laws/invariants.law.test.ts`) with your project's actual domain contracts and automated checks.
 
 ## Qualifying ChatGPT Web (Optional)
 
 Want to test how reliably ChatGPT Web follows Lattice on your GitHub connector? Open **`tests/CHATGPT-WEB-HARNESS-TESTS.md`** and paste the 5 short verification prompts into a fresh ChatGPT Web thread to validate cold-start reading, atomic multi-file commits, self-healing CI loops, trust-boundary refusals (`HALT_SPEC_GAP`), and passive drift logging.
 
----
-
 ## Requirements
 
-* **[Bun](https://bun.sh/)** (local terminal mode & GitHub Actions runner)
-* **[GitHub CLI (`gh`)](https://cli.github.com/)** (optional, for one-command repo creation & `--github` drift issues)
+* [**Bun**](https://bun.sh/) (local terminal mode & GitHub Actions runner)
+
+* [**GitHub CLI (`gh`)**](https://cli.github.com/) (used by `init.sh` & `--github` drift issues)
+
 * **Zero paid API keys required** — works with GitHub Free and local CLI subscriptions (Claude Code / Codex).
