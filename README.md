@@ -188,25 +188,35 @@ sha256sum -c workspace.bundle.sha256 && git clone workspace.bundle workspace
 
 ### Host verification (`PENDING_OWNER_VERIFY`)
 
-Some changes pass CI but can't be fully tested in a container: GUI/visuals, host scripts, local hardware or auth. Instead of claiming completion, the agent ends with `PENDING_OWNER_VERIFY` and a 4-part packet:
+CI PASS does not prove runtime behavior that requires the host. For one or two
+read-only diagnostic commands, the agent may provide an inline block. Multi-step
+checks use the **Single-Command Interactive Verification Protocol (SCIVP)**:
+one repo-tracked Bash script under unlocked `tools/verify-*.sh`, pinned to a
+commit and verified by SHA-256 before execution.
 
-1. **Why** host verification is needed, plus branch, commit SHA, and CI Blackboard status.
-2. **One copy-pasteable shell block** starting with `git fetch` + checkout in your existing repo, with no placeholders; destructive or persistent side effects are flagged with `WARNING:`.
-3. **Explicit PASS / FAIL criteria.**
-4. **What to paste back**, plus a one-line cleanup/return-to-main command.
+The agent provides the target (branch, commit, CI status, script path/hash), one
+invocation, scope, side effects/permissions, and acceptance criteria with
+sanitized evidence and cleanup. Scripts isolate scratch work, prompt only for
+consequential actions, and exit nonzero if a mandatory check is failed or
+incomplete. Host acceptance does not waive strict CI or owner authority.
+See [the skill](skills/lattice/SKILL.md) for the full SCIVP lifecycle.
 
-To carry the request across sessions, record it on the handoff:
+Record the pending check in the existing handoff:
 
 ```bash
-bun run scripts/lattice.ts handoff set --objective "Ship the settings window" \
-  --verify-reason "Window rendering cannot be tested in a container" \
-  --verify-cmd "git fetch origin && git checkout agents/settings-window" \
-  --verify-cmd "bun run dev" \
-  --verify-expect "PASS: the settings window opens; FAIL: blank window or error" \
-  --verify-cleanup "git checkout main"
+bun run scripts/lattice.ts handoff set --objective "Host checks" \
+  --verify-reason "Native host runtime required" \
+  --verify-script tools/verify-scivp.sh \
+  --verify-expect "All mandatory checks pass"
 ```
 
-`--verify-cmd` and `--verify-expect` are repeatable; `status` and `handoff show` report `handoff_pending_local_verify: true` until the handoff is replaced or cleared. These commands are **display only**: Lattice never executes them, so review them before you run them.
+Legacy repeatable `--verify-cmd` still works, alone or with a script; reason
+and at least one expectation are required. The script SHA-256 is computed locally
+or supplied with `--verify-script-sha256` (64 hex characters); a supplied hash
+must match a present file. Invalid flags leave the handoff untouched.
+`status` and `handoff show` expose `handoff_pending_local_verify` and
+`verify_local` metadata; commands, script and cleanup are display-only and never
+auto-executed. The owner reviews and executes the verification.
 
 ## Customizing for Your Project
 
