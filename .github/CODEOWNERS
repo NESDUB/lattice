@@ -10,6 +10,7 @@
 
 # 2. Harness & CI Trust Wall
 /scripts/lattice.ts      @NESDUB
+/scripts/scivp-ui.sh     @NESDUB
 /.github/                @NESDUB
 
 # 3. Verification Oracles & Supply Chain (Slopsquatting Defense)

@@ -104,7 +104,7 @@ curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash 
 Adopt mode is deliberately conservative:
 
 - **Needs only `git`, `bun`, and `curl`** — no `gh` CLI or GitHub auth required.
-- **Adds only the harness** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`, `.github/CODEOWNERS`, `.github/workflows/verify.yml`, `.github/workflows/export-bundle.yml`). It **never touches your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and refuses to overwrite an existing harness file unless you pass `--force`.
+- **Adds only the harness** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`, `scripts/scivp-ui.sh`, `.github/CODEOWNERS`, `.github/workflows/verify.yml`, `.github/workflows/export-bundle.yml`). It **never touches your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and refuses to overwrite an existing harness file unless you pass `--force`.
 - **Auto-detects** your project name (from the folder) and owner (from the `origin` remote), appends `.lattice/` to `.gitignore`, then stamps, compiles, and verifies.
 - **Does not commit or push** — it prints next steps so you review `git status` and commit yourself.
 
@@ -142,6 +142,7 @@ Lattice is intentionally tiny—just a handful of focused files with zero npm de
 | `lattice/decisions.json` | Architectural decisions with priority levels and supersession links. | 🔒 Yes |
 | `lattice/active-rules.json` | Auto-compiled, conflict-free rule list for web agents (never hand-edit). | 🔒 Yes |
 | `scripts/lattice.ts` | The entire Lattice engine: rule solver, layer checker, lock guard, and local critics. | 🔒 Yes |
+| `scripts/scivp-ui.sh` | Shared SCIVP terminal UI, consent, transcript and evidence reporter. | 🔒 Yes |
 | `skills/lattice/SKILL.md` | Installable Agent Skill packaging the operating contract (`npx skills add NESDUB/lattice`). | ✏️ Editable |
 | `.github/workflows/verify.yml` | Runs all checks on GitHub, blocks locked-file tampering on PRs, and posts the Proof Blackboard. | 🔒 Yes |
 | `.github/workflows/export-bundle.yml` | Read-only, on-demand git bundle export for offline containers. Runs only on manual dispatch or pushes to `agents/**`. | 🔒 Yes |
@@ -199,7 +200,7 @@ invocation, scope, side effects/permissions, and acceptance criteria with
 sanitized evidence and cleanup. Scripts isolate scratch work, prompt only for
 consequential actions, and exit nonzero if a mandatory check is failed or
 incomplete. Host acceptance does not waive strict CI or owner authority.
-See [the skill](skills/lattice/SKILL.md) for the full SCIVP lifecycle.
+SCIVP scripts source the owner-locked `scripts/scivp-ui.sh` from the pinned commit. Every check, full hash, exit code and duration remains visible. Private local transcripts and JSON are saved to `.lattice/last-host-verify.log` and `.lattice/last-host-verify.json`; only sanitized JSON is copied to the clipboard. Use `--stream` / `-v`, `--json`, `--no-copy` or `--dry-run`. Task scripts remain in their evidence commit; obsolete scripts can be removed in a later reviewed change. See [the skill](skills/lattice/SKILL.md) for the full SCIVP lifecycle.
 
 Record the pending check in the existing handoff:
 

@@ -59,6 +59,7 @@ HARNESS_FILES=(
   "lattice/decisions.json"
   "lattice/active-rules.json"
   "scripts/lattice.ts"
+  "scripts/scivp-ui.sh"
   ".github/CODEOWNERS"
   ".github/workflows/verify.yml"
   ".github/workflows/export-bundle.yml"

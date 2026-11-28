@@ -58,7 +58,7 @@ These mirror `AGENTS.md`. Follow them exactly:
    exact unknown, the conflicting rule ID, candidate defaults, and the blast
    radius, then stop cleanly.
 3. **Hard-locked trust boundaries.** Never modify `AGENTS.md`, `CLAUDE.md`,
-   `GEMINI.md`, `.claude/**`, `lattice/**`, `scripts/lattice.ts`, `.github/**`,
+   `GEMINI.md`, `.claude/**`, `lattice/**`, `scripts/lattice.ts`, `scripts/scivp-ui.sh`, `.github/**`,
    existing assertions in `tests/**`, or add packages to
    `package.json` / `bun.lock` — unless the owner explicitly authorizes it. CI
    hard-fails PRs that touch locked paths. If a task seems to require it, that's
@@ -254,6 +254,46 @@ An executed boolean records whether an operation ran; it never substitutes for a
 terminal outcome. Every mandatory operation must be `passed` for exit 0; otherwise
 return nonzero. Report cleanup and distinguish host acceptance from CI acceptance.
 
+### Zero Hidden Information terminal standard
+
+Every task-specific SCIVP script sources the owner-locked `scripts/scivp-ui.sh`
+from the same verified commit, not an unverified working copy. Register every
+check using `scivp_plan phase mandatory|optional id detail`, then call
+`scivp_header`, `scivp_step mandatory|optional id detail cmd...`,
+`scivp_confirm`, `scivp_skip`, `scivp_block`, `scivp_unverified`,
+and `scivp_finish`. Use `scivp_run` to log exact nested command arguments.
+The shared UI groups phases but never merges checks; it shows full hashes,
+individual states, exit codes, elapsed times and details. ANSI colors are
+disabled on non-TTY stdout or with NO_COLOR.
+
+| Flag | Behavior |
+| --- | --- |
+| default | Grouped rows, complete readable JSON, private local files, clipboard copy |
+| `--stream` / `-v` | Stream full stdout/stderr under each check |
+| `--json` | JSON only on stdout; prompts and diagnostics on stderr |
+| `--no-copy` | Do not change clipboard |
+| `--dry-run` | Read-only preflight and full plan, no mutating checks or persistent reports; nonzero because acceptance is incomplete |
+
+Consent lists actions, exclusions and planned checks; v displays the entire
+pinned task script and re-prompts. A decline blocks dependent operations.
+Raw command output and argv are saved to `.lattice/last-host-verify.log` with
+private permissions; failure output is expanded inline. Raw transcripts can
+contain sensitive host output: never request secrets, dump environment
+variables or pass secret-bearing argv to the logger. Never share raw logs.
+Allowlisted evidence fields (safe descriptions, identifiers, provenance,
+status, exit codes, timing, counts and runtime versions) are printed in full,
+saved to `.lattice/last-host-verify.json` and copied via an available clipboard
+tool unless opted out. Disclose replacement of last-run files and clipboard
+changes before execution. No raw output goes into clipboard evidence.
+Timing uses a high-resolution clock if available, else whole seconds.
+
+Task-specific `tools/verify-*.sh` scripts remain unlocked and ephemeral:
+retain the exact script until required evidence is received and reviewed.
+Remove obsolete scripts only in a later reviewed commit; Git history retains
+the cited script. Reusable scripts can be retained by owner request.
+Never auto-delete evidence, weaken gates or claim success with incomplete
+mandatory checks.
+
 ### Persisting verification in the session handoff
 
 ```bash
@@ -307,7 +347,7 @@ auto-detects adopt mode.) Adopt mode is deliberately conservative:
 
 - **Needs only `git`, `bun`, and `curl`** — no `gh` CLI or GitHub auth.
 - **Adds only the harness files** — `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
-  `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`,
+  `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`, `scripts/scivp-ui.sh`,
   `.github/CODEOWNERS`, `.github/workflows/verify.yml`, and
   `.github/workflows/export-bundle.yml`. It **never touches
   your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and

@@ -144,6 +144,7 @@ const LOCKED_GLOBS = [
   ".claude/**",
   "lattice/**",
   "scripts/lattice.ts",
+  "scripts/scivp-ui.sh",
   ".github/**",
   "package.json",
   "bun.lock",
