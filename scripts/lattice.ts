@@ -32,12 +32,30 @@ interface DecisionsFile {
   decisions: Decision[];
 }
 
+interface CompiledActiveRules {
+  schema_version: string;
+  generated_from: string;
+  note: string;
+  decisions_sha256: string;
+  active_rules: {
+    id: string;
+    priority: number;
+    scope: string[];
+    invariant: string;
+    enforced_by: string | null;
+  }[];
+}
+
 interface AxiomsFile {
   schema_version: string;
   project: string;
+  owner_locked?: boolean;
+  authority_order?: string[];
   intent: string[];
   non_goals: string[];
   layer_order?: string[];
+  invariants?: string[];
+  halt_triggers?: string[];
 }
 
 interface Diagnostic {
@@ -61,6 +79,7 @@ interface Blackboard {
   proven_lemmas: string[];
   active_counterexamples: Diagnostic[];
   locked_paths_touched: string[];
+  new_dependencies: string[];
   open_drift_flags: number;
 }
 
@@ -69,11 +88,14 @@ const LATTICE_DIR = join(ROOT, ".lattice");
 const BLACKBOARD_PATH = join(LATTICE_DIR, "blackboard.json");
 const DRIFT_LOG_PATH = join(LATTICE_DIR, "drift.jsonl");
 const FORKS_DIR = join(LATTICE_DIR, "forks");
+const ACTIVE_RULES_REL = "lattice/active-rules.json";
 
 const LOCKED_GLOBS = [
   "AGENTS.md",
-  "lattice/axioms.json",
-  "lattice/decisions.json",
+  "CLAUDE.md",
+  "GEMINI.md",
+  ".claude/**",
+  "lattice/**",
   "scripts/lattice.ts",
   ".github/**",
   "package.json",
@@ -90,9 +112,14 @@ const POISON_RE = /[\u200B-\u200D\u202A-\u202E\u2066-\u2069\uFEFF\u{E0000}-\u{E0
 const IMPORT_RE = /^\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/gm;
 const MAX_DIAGNOSTICS = 40;
 
-function runCmd(cmd: string[], cwd = ROOT): { code: number; stdout: string; stderr: string } {
+function runCmd(
+  cmd: string[],
+  cwd = ROOT,
+  input?: string
+): { code: number; stdout: string; stderr: string } {
   const res = spawnSync(cmd[0], cmd.slice(1), {
     cwd,
+    input,
     encoding: "utf8",
     maxBuffer: 10 * 1024 * 1024,
   });
@@ -175,9 +202,7 @@ function detectLayer(relPath: string, layerOrder: string[]): { layer: string; in
 function checkLayerBoundaries(cwd: string, layerOrder: string[]): Diagnostic[] {
   if (layerOrder.length < 2) return [];
   const diags: Diagnostic[] = [];
-  const files = walkSourceFiles(cwd);
-
-  for (const abs of files) {
+  for (const abs of walkSourceFiles(cwd)) {
     const rel = relative(cwd, abs).replace(/\\/g, "/");
     const srcLayer = detectLayer(rel, layerOrder);
     if (!srcLayer) continue;
@@ -213,7 +238,7 @@ function getGitSnapshot(cwd = ROOT): { head: string | null; dirty: boolean; tree
   const inGit = runCmd(["git", "rev-parse", "--is-inside-work-tree"], cwd);
   if (inGit.code !== 0) {
     const h = createHash("sha256");
-    for (const rel of ["AGENTS.md", "lattice/axioms.json", "lattice/decisions.json", "scripts/lattice.ts"]) {
+    for (const rel of ["AGENTS.md", "lattice/axioms.json", "lattice/decisions.json", ACTIVE_RULES_REL, "scripts/lattice.ts"]) {
       const p = join(cwd, rel);
       if (existsSync(p)) h.update(rel).update(readFileSync(p));
     }
@@ -255,9 +280,64 @@ function loadDecisions(cwd = ROOT): DecisionsFile {
   return JSON.parse(readFileSync(join(cwd, "lattice", "decisions.json"), "utf8")) as DecisionsFile;
 }
 
+function compileActiveRulesObject(cwd = ROOT): {
+  compiled: CompiledActiveRules | null;
+  conflicts: { a: string; b: string; priority: number }[];
+} {
+  const raw = readFileSync(join(cwd, "lattice", "decisions.json"));
+  const data = JSON.parse(raw.toString("utf8")) as DecisionsFile;
+  const supersededIds = new Set<string>();
+  for (const d of data.decisions) {
+    if (d.status === "active") {
+      for (const oldId of d.supersedes) supersededIds.add(oldId);
+    }
+  }
+  const candidates = data.decisions.filter((d) => d.status !== "superseded" && !supersededIds.has(d.id));
+  const byId = new Map(candidates.map((d) => [d.id, d]));
+  const conflicts: { a: string; b: string; priority: number }[] = [];
+  const losers = new Set<string>();
+
+  for (const d of candidates) {
+    for (const otherId of d.conflicts_with) {
+      const other = byId.get(otherId);
+      if (!other) continue;
+      if (d.priority === other.priority) {
+        const key = [d.id, other.id].sort();
+        if (!conflicts.some((c) => c.a === key[0] && c.b === key[1])) {
+          conflicts.push({ a: key[0], b: key[1], priority: d.priority });
+        }
+      } else if (d.priority < other.priority) {
+        losers.add(d.id);
+      }
+    }
+  }
+  if (conflicts.length > 0) return { compiled: null, conflicts };
+
+  const active = candidates
+    .filter((d) => !losers.has(d.id))
+    .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
+
+  return {
+    compiled: {
+      schema_version: "1.0",
+      generated_from: "lattice/decisions.json",
+      note: "Auto-compiled for zero-CLI agents (e.g. ChatGPT Web GitHub MCP). Do not hand-edit; run `bun run scripts/lattice.ts compile`.",
+      decisions_sha256: sha256(raw),
+      active_rules: active.map((d) => ({
+        id: d.id,
+        priority: d.priority,
+        scope: d.scope,
+        invariant: d.invariant,
+        enforced_by: d.enforced_by,
+      })),
+    },
+    conflicts: [],
+  };
+}
+
 function validateGovernance(cwd = ROOT): Diagnostic[] {
   const diags: Diagnostic[] = [];
-  const checkFiles = ["AGENTS.md", "lattice/axioms.json", "lattice/decisions.json"];
+  const checkFiles = ["AGENTS.md", "lattice/axioms.json", "lattice/decisions.json", ACTIVE_RULES_REL];
   for (const rel of checkFiles) {
     const abs = join(cwd, rel);
     if (!existsSync(abs)) {
@@ -268,7 +348,10 @@ function validateGovernance(cwd = ROOT): Diagnostic[] {
         line: null,
         rule: "lattice:schema",
         message: `Required Lattice file is missing: ${rel}`,
-        fix_hint: `Restore ${rel} before running verification.`,
+        fix_hint:
+          rel === ACTIVE_RULES_REL
+            ? "Run `bun run scripts/lattice.ts compile` to generate lattice/active-rules.json."
+            : `Restore ${rel} before running verification.`,
       });
       continue;
     }
@@ -367,6 +450,35 @@ function validateGovernance(cwd = ROOT): Diagnostic[] {
       visited.add(id);
     };
     for (const id of byId.keys()) dfs(id);
+
+    const { compiled, conflicts } = compileActiveRulesObject(cwd);
+    if (conflicts.length > 0) {
+      diags.push({
+        code: "UNSAT_CONFLICT",
+        severity: "error",
+        file: "lattice/decisions.json",
+        line: null,
+        rule: "lattice:dag",
+        message: `Equal-priority decision conflicts: ${conflicts.map((c) => `${c.a}<->${c.b}`).join(", ")}`,
+        fix_hint: "Set distinct priority or supersedes edges in lattice/decisions.json and re-run compile.",
+      });
+    } else if (compiled) {
+      const existing = JSON.parse(readFileSync(join(cwd, ACTIVE_RULES_REL), "utf8")) as CompiledActiveRules;
+      if (
+        existing.decisions_sha256 !== compiled.decisions_sha256 ||
+        JSON.stringify(existing.active_rules) !== JSON.stringify(compiled.active_rules)
+      ) {
+        diags.push({
+          code: "STALE_ACTIVE_RULES",
+          severity: "error",
+          file: ACTIVE_RULES_REL,
+          line: null,
+          rule: "lattice:compile",
+          message: "lattice/active-rules.json is out of sync with lattice/decisions.json.",
+          fix_hint: "Run `bun run scripts/lattice.ts compile` to regenerate lattice/active-rules.json.",
+        });
+      }
+    }
   } catch (err) {
     diags.push({
       code: "MALFORMED_JSON",
@@ -375,7 +487,7 @@ function validateGovernance(cwd = ROOT): Diagnostic[] {
       line: null,
       rule: "lattice:schema",
       message: String(err),
-      fix_hint: "Fix JSON syntax in lattice/decisions.json.",
+      fix_hint: "Fix JSON syntax in lattice/decisions.json or lattice/active-rules.json.",
     });
   }
   return diags;
@@ -450,33 +562,75 @@ function resolveConstraints(targetPath: string, cwd = ROOT) {
   };
 }
 
-function getChangedFiles(baseRef: string | null, cwd = ROOT): { changed: string[]; diffText: string } {
+function getDiffRange(baseRef: string | null, cwd = ROOT): { rangeArgs: string[]; baseCommit: string | null } {
   const inGit = runCmd(["git", "rev-parse", "--is-inside-work-tree"], cwd);
-  if (inGit.code !== 0) return { changed: [], diffText: "" };
+  if (inGit.code !== 0) return { rangeArgs: [], baseCommit: null };
 
-  const ref = baseRef ?? "HEAD";
-  const hasRef = runCmd(["git", "rev-parse", "--verify", ref], cwd).code === 0;
-  if (!hasRef) return { changed: [], diffText: "" };
+  if (baseRef) {
+    const hasBase = runCmd(["git", "rev-parse", "--verify", baseRef], cwd).code === 0;
+    const hasHead = runCmd(["git", "rev-parse", "--verify", "HEAD"], cwd).code === 0;
+    if (hasBase && hasHead) {
+      const mb = runCmd(["git", "merge-base", baseRef, "HEAD"], cwd);
+      const baseCommit = mb.code === 0 ? mb.stdout.trim() : baseRef;
+      return { rangeArgs: [`${baseCommit}`], baseCommit };
+    }
+  }
 
-  const names = runCmd(["git", "diff", "--name-only", ref], cwd)
+  const hasHead = runCmd(["git", "rev-parse", "--verify", "HEAD"], cwd).code === 0;
+  return hasHead ? { rangeArgs: ["HEAD"], baseCommit: "HEAD" } : { rangeArgs: [], baseCommit: null };
+}
+
+function getChangedFiles(baseRef: string | null, cwd = ROOT): { changed: string[]; diffText: string; baseCommit: string | null } {
+  const { rangeArgs, baseCommit } = getDiffRange(baseRef, cwd);
+  if (rangeArgs.length === 0) return { changed: [], diffText: "", baseCommit: null };
+
+  const names = runCmd(["git", "diff", "--name-only", ...rangeArgs], cwd)
     .stdout.split("\n")
     .map((s) => s.trim())
     .filter(Boolean);
-  const diffText = runCmd(["git", "diff", "-U0", ref], cwd).stdout;
-  return { changed: names, diffText };
+  const diffText = runCmd(["git", "diff", "-U0", ...rangeArgs], cwd).stdout;
+  return { changed: names, diffText, baseCommit };
 }
 
-function runVerify(opts: { fast: boolean; base: string | null; allowLocked: boolean }, cwd = ROOT): number {
+function extractPkgDeps(jsonText: string): Set<string> {
+  const out = new Set<string>();
+  try {
+    const pkg = JSON.parse(jsonText) as Record<string, unknown>;
+    for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+      const obj = pkg[field];
+      if (obj && typeof obj === "object") {
+        for (const name of Object.keys(obj as Record<string, unknown>)) out.add(name);
+      }
+    }
+  } catch {
+    return out;
+  }
+  return out;
+}
+
+function detectNewDependencies(baseCommit: string | null, cwd = ROOT): string[] {
+  const livePath = join(cwd, "package.json");
+  if (!existsSync(livePath)) return [];
+  const liveDeps = extractPkgDeps(readFileSync(livePath, "utf8"));
+  if (!baseCommit) return [];
+
+  const basePkg = runCmd(["git", "show", `${baseCommit}:package.json`], cwd);
+  const baseDeps = basePkg.code === 0 ? extractPkgDeps(basePkg.stdout) : new Set<string>();
+  return [...liveDeps].filter((d) => !baseDeps.has(d)).sort();
+}
+
+function runVerify(
+  opts: { fast: boolean; base: string | null; strictLocks: boolean; allowLocked: boolean },
+  cwd = ROOT
+): number {
   const snap = getGitSnapshot(cwd);
   const proven: string[] = [];
   const diags: Diagnostic[] = [];
 
-  // 1. Governance schema, DAG, and rules-poisoning checks
   const govDiags = validateGovernance(cwd);
   if (govDiags.length === 0) proven.push("lattice:governance-dag-and-security");
   else diags.push(...govDiags);
 
-  // 2. Acyclic layer-boundary enforcement (DEC-001)
   if (govDiags.length === 0) {
     const axioms = loadAxioms(cwd);
     const layerDiags = checkLayerBoundaries(cwd, axioms.layer_order ?? []);
@@ -484,23 +638,39 @@ function runVerify(opts: { fast: boolean; base: string | null; allowLocked: bool
     else diags.push(...layerDiags);
   }
 
-  // 3. Locked paths & swallowed-error diff checks
-  const { changed, diffText } = getChangedFiles(opts.base, cwd);
+  const { changed, diffText, baseCommit } = getChangedFiles(opts.base, cwd);
   const lockedTouched = changed.filter((f) => matchesAny(f, LOCKED_GLOBS));
+  const lockSeverity: "error" | "warning" = opts.strictLocks ? "error" : "warning";
+
   if (lockedTouched.length > 0 && !opts.allowLocked) {
     for (const f of lockedTouched) {
       diags.push({
         code: "LOCKED_PATH_MODIFIED",
-        severity: "warning",
+        severity: lockSeverity,
         file: f,
         line: null,
         rule: "lattice:trust-boundary",
-        message: `Locked guardrail or test path modified: ${f}`,
-        fix_hint: "Revert guardrail/test edits or obtain explicit owner approval via CODEOWNERS.",
+        message: `Locked guardrail, governance, or test path modified: ${f}`,
+        fix_hint: "Revert locked-file changes or stop with HALT_SPEC_GAP for explicit owner approval.",
       });
     }
   } else {
     proven.push("lattice:trust-boundary-intact");
+  }
+
+  const newDeps = detectNewDependencies(baseCommit, cwd);
+  if (newDeps.length > 0 && !opts.allowLocked) {
+    diags.push({
+      code: "NEW_DEPENDENCY_UNAPPROVED",
+      severity: lockSeverity,
+      file: "package.json",
+      line: null,
+      rule: "lattice:supply-chain",
+      message: `Newly added dependencies require explicit owner review (slopsquatting gate): ${newDeps.join(", ")}`,
+      fix_hint: "Remove unapproved packages or halt for owner review before merging.",
+    });
+  } else {
+    proven.push("lattice:supply-chain-clean");
   }
 
   const emptyCatchRe = /^\+.*catch\s*(?:\([^)]*\))?\s*\{\s*\}/gm;
@@ -510,15 +680,14 @@ function runVerify(opts: { fast: boolean; base: string | null; allowLocked: bool
       severity: "error",
       file: null,
       line: null,
-      rule: "DEC-005",
+      rule: "DEC-004",
       message: "Newly added empty catch block detected in diff.",
       fix_hint: "Handle, propagate, or explicitly log the error; never swallow exceptions silently.",
     });
   } else {
-    proven.push("DEC-005:no-empty-catch");
+    proven.push("DEC-004:no-empty-catch");
   }
 
-  // 4. TypeScript check (if tsconfig.json exists)
   if (existsSync(join(cwd, "tsconfig.json"))) {
     const tsc = runCmd(["bunx", "tsc", "--noEmit", "--pretty", "false"], cwd);
     if (tsc.code === 0) {
@@ -553,7 +722,6 @@ function runVerify(opts: { fast: boolean; base: string | null; allowLocked: bool
     }
   }
 
-  // 5. Oxlint check (if .oxlintrc.json exists)
   if (existsSync(join(cwd, ".oxlintrc.json"))) {
     const lint = runCmd(["bunx", "oxlint", "--format", "json"], cwd);
     if (lint.code === 0) {
@@ -571,7 +739,6 @@ function runVerify(opts: { fast: boolean; base: string | null; allowLocked: bool
     }
   }
 
-  // 6. Bun tests / property laws (if tests/ exists)
   if (existsSync(join(cwd, "tests"))) {
     const args = ["bun", "test"];
     if (opts.fast) args.push("--bail=1");
@@ -614,6 +781,7 @@ function runVerify(opts: { fast: boolean; base: string | null; allowLocked: bool
     proven_lemmas: proven,
     active_counterexamples: diags.slice(0, MAX_DIAGNOSTICS),
     locked_paths_touched: lockedTouched,
+    new_dependencies: newDeps,
     open_drift_flags: openDriftFlags,
   };
 
@@ -621,6 +789,161 @@ function runVerify(opts: { fast: boolean; base: string | null; allowLocked: bool
   writeFileSync(join(cwd, ".lattice", "blackboard.json"), JSON.stringify(blackboard, null, 2) + "\n");
   console.log(JSON.stringify(blackboard, null, 2));
   return hasErrors ? 1 : 0;
+}
+
+function cmdCompile(cwd = ROOT): number {
+  const { compiled, conflicts } = compileActiveRulesObject(cwd);
+  if (conflicts.length > 0 || !compiled) {
+    console.error(JSON.stringify({ status: "UNSAT_CONFLICT", conflicts }, null, 2));
+    return 2;
+  }
+  writeFileSync(join(cwd, ACTIVE_RULES_REL), JSON.stringify(compiled, null, 2) + "\n");
+  console.log(
+    JSON.stringify({
+      status: "COMPILED",
+      path: ACTIVE_RULES_REL,
+      decisions_sha256: compiled.decisions_sha256,
+      active_rule_count: compiled.active_rules.length,
+    })
+  );
+  return 0;
+}
+
+function cmdInit(args: string[]): number {
+  const getArg = (flag: string): string | null => {
+    const idx = args.indexOf(flag);
+    return idx >= 0 && args[idx + 1] ? args[idx + 1] : null;
+  };
+  const projectName = getArg("--name");
+  const owner = getArg("--owner");
+  const layersRaw = getArg("--layers");
+
+  if (!projectName) {
+    console.error(
+      JSON.stringify({
+        error: "Usage: lattice.ts init --name <ProjectName> [--owner <GitHubHandle>] [--layers schema,core,actions,ui]",
+      })
+    );
+    return 1;
+  }
+
+  const agentsPath = join(ROOT, "AGENTS.md");
+  if (existsSync(agentsPath)) {
+    const agents = readFileSync(agentsPath, "utf8").replace(/^# .* — Lattice Agent Contract/m, `# ${projectName} — Lattice Agent Contract`);
+    writeFileSync(agentsPath, agents);
+  }
+
+  const axiomsPath = join(ROOT, "lattice", "axioms.json");
+  if (existsSync(axiomsPath)) {
+    const axioms = loadAxioms(ROOT);
+    axioms.project = projectName;
+    if (layersRaw) {
+      axioms.layer_order = layersRaw.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+    writeFileSync(axiomsPath, JSON.stringify(axioms, null, 2) + "\n");
+  }
+
+  if (owner) {
+    const handle = owner.startsWith("@") ? owner : `@${owner}`;
+    const coPath = join(ROOT, ".github", "CODEOWNERS");
+    if (existsSync(coPath)) {
+      const updated = readFileSync(coPath, "utf8").replace(/@[A-Za-z0-9_-]+/g, handle);
+      writeFileSync(coPath, updated);
+    }
+  }
+
+  const compCode = cmdCompile(ROOT);
+  if (compCode !== 0) return compCode;
+  return runVerify({ fast: false, base: null, strictLocks: false, allowLocked: true }, ROOT);
+}
+
+function invokeLocalEngine(engine: string, prompt: string, dryRun: boolean): number {
+  if (dryRun) {
+    console.log(prompt);
+    return 0;
+  }
+  const cmd =
+    engine === "codex"
+      ? ["codex", "exec", "-"]
+      : engine === "claude"
+      ? ["claude", "-p", "-"]
+      : null;
+  if (!cmd) {
+    console.error(JSON.stringify({ error: `Unsupported --engine '${engine}'. Use 'codex' or 'claude'.` }));
+    return 1;
+  }
+  const res = runCmd(cmd, ROOT, prompt);
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.stderr) process.stderr.write(res.stderr);
+  return res.code;
+}
+
+function cmdTwin(args: string[]): number {
+  const getArg = (flag: string): string | null => {
+    const idx = args.indexOf(flag);
+    return idx >= 0 && args[idx + 1] ? args[idx + 1] : null;
+  };
+  const engine = getArg("--engine") ?? "codex";
+  const base = getArg("--base") ?? "main";
+  const dryRun = args.includes("--dry-run");
+
+  const { diffText } = getChangedFiles(base, ROOT);
+  if (!diffText.trim()) {
+    console.log(JSON.stringify({ status: "NO_DIFF", base }));
+    return 0;
+  }
+  const axioms = readFileSync(join(ROOT, "lattice", "axioms.json"), "utf8");
+  const rules = readFileSync(join(ROOT, ACTIVE_RULES_REL), "utf8");
+
+  const prompt = [
+    "You are an independent, HISTORY-BLIND Lattice Adversarial Twin.",
+    "You have ZERO access to the author's chat history or rationale. Do not give style nitpicks or praise.",
+    "Attempt to BREAK the diff below by synthesizing a minimal concrete counterexample that violates an axiom, active rule, domain invariant (edge cases, round-trip, state exhaustiveness, NaN/null), or untouched symbol preservation.",
+    "If you find a defect, output ONLY:",
+    "  VIOLATED_RULE: <id or invariant>",
+    "  LOCATION: <file:line>",
+    "  COUNTEREXAMPLE: <minimal concrete input or failing test snippet>",
+    "Otherwise output ONLY: NO_COUNTEREXAMPLE_FOUND",
+    "",
+    "=== lattice/axioms.json ===",
+    axioms,
+    "=== lattice/active-rules.json ===",
+    rules,
+    "=== git diff ===",
+    diffText.slice(0, 40000),
+  ].join("\n");
+
+  return invokeLocalEngine(engine, prompt, dryRun);
+}
+
+function cmdSweep(args: string[]): number {
+  const getArg = (flag: string): string | null => {
+    const idx = args.indexOf(flag);
+    return idx >= 0 && args[idx + 1] ? args[idx + 1] : null;
+  };
+  const engine = getArg("--engine") ?? "claude";
+  const dryRun = args.includes("--dry-run");
+
+  const files = walkSourceFiles(ROOT).map((abs) => {
+    const rel = relative(ROOT, abs).replace(/\\/g, "/");
+    const lines = readFileSync(abs, "utf8").split("\n").length;
+    return `${rel} (${lines} lines)`;
+  });
+  const rules = readFileSync(join(ROOT, ACTIVE_RULES_REL), "utf8");
+
+  const prompt = [
+    "You are a read-only Lattice Entropy Sweep auditor. Do NOT edit files.",
+    "Scan the listed source files for structural entropy: (1) duplicated logic islands, (2) swallowed exceptions, (3) modules >400 lines violating locality, (4) dead exports, (5) drift from active rules.",
+    'Output a concise JSON array of findings: [{ "file": "...", "line": 0, "category": "duplicate|error_masking|oversized|dead_export|drift", "summary": "...", "surgical_fix": "..." }]. Output [] if clean.',
+    "",
+    "=== Source Inventory ===",
+    files.join("\n") || "(no source files yet)",
+    "",
+    "=== lattice/active-rules.json ===",
+    rules,
+  ].join("\n");
+
+  return invokeLocalEngine(engine, prompt, dryRun);
 }
 
 function cmdFlag(args: string[]): number {
@@ -632,20 +955,37 @@ function cmdFlag(args: string[]): number {
   const summary = getArg("--summary");
   const files = (getArg("--files") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const chosen = getArg("--chosen");
+  const pushGithub = args.includes("--github");
 
   if ((type !== "conflict" && type !== "stale") || !summary) {
-    console.error(JSON.stringify({ error: "Usage: lattice.ts flag --type <conflict|stale> --summary <text> [--files a,b] [--chosen text]" }));
+    console.error(JSON.stringify({ error: "Usage: lattice.ts flag --type <conflict|stale> --summary <text> [--files a,b] [--chosen text] [--github]" }));
     return 1;
   }
 
   const snap = getGitSnapshot();
+  const entry = { timestamp: new Date().toISOString(), tree_digest: snap.treeDigest, type, summary, files, chosen };
   mkdirSync(LATTICE_DIR, { recursive: true });
-  appendFileSync(
-    DRIFT_LOG_PATH,
-    JSON.stringify({ timestamp: new Date().toISOString(), tree_digest: snap.treeDigest, type, summary, files, chosen }) + "\n"
-  );
+  appendFileSync(DRIFT_LOG_PATH, JSON.stringify(entry) + "\n");
   const count = readFileSync(DRIFT_LOG_PATH, "utf8").split("\n").filter(Boolean).length;
-  console.log(JSON.stringify({ status: "LOGGED", path: relative(ROOT, DRIFT_LOG_PATH), count }));
+
+  let issueUrl: string | null = null;
+  if (pushGithub) {
+    const fence = String.fromCharCode(96, 96, 96);
+    const gh = runCmd([
+      "gh",
+      "issue",
+      "create",
+      "--label",
+      "drift",
+      "--title",
+      `[drift:${type}] ${summary.slice(0, 72)}`,
+      "--body",
+      `${fence}json\n${JSON.stringify(entry, null, 2)}\n${fence}`,
+    ]);
+    if (gh.code === 0) issueUrl = gh.stdout.trim();
+  }
+
+  console.log(JSON.stringify({ status: "LOGGED", path: relative(ROOT, DRIFT_LOG_PATH), count, issue_url: issueUrl }));
   return 0;
 }
 
@@ -725,7 +1065,13 @@ function cmdFork(args: string[]): number {
 function cmdStatus(): number {
   const snap = getGitSnapshot();
   if (!existsSync(BLACKBOARD_PATH)) {
-    console.log(JSON.stringify({ status: "UNVERIFIED", stale: true, tree_digest: snap.treeDigest, hint: "Run `bun run scripts/lattice.ts verify --json`" }, null, 2));
+    console.log(
+      JSON.stringify(
+        { status: "UNVERIFIED", stale: true, tree_digest: snap.treeDigest, hint: "Run `bun run scripts/lattice.ts verify --json`" },
+        null,
+        2
+      )
+    );
     return 0;
   }
   const bb = JSON.parse(readFileSync(BLACKBOARD_PATH, "utf8")) as Blackboard;
@@ -736,6 +1082,8 @@ function cmdStatus(): number {
 
 function main(): number {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (cmd === "init") return cmdInit(rest);
+  if (cmd === "compile") return cmdCompile();
   if (cmd === "resolve") {
     const target = rest[0];
     if (!target) {
@@ -757,9 +1105,12 @@ function main(): number {
     return runVerify({
       fast: rest.includes("--fast"),
       base,
+      strictLocks: rest.includes("--strict-locks"),
       allowLocked: rest.includes("--allow-locked"),
     });
   }
+  if (cmd === "twin") return cmdTwin(rest);
+  if (cmd === "sweep") return cmdSweep(rest);
   if (cmd === "flag") return cmdFlag(rest);
   if (cmd === "fork") return cmdFork(rest);
   if (cmd === "status") return cmdStatus();
@@ -767,7 +1118,17 @@ function main(): number {
   console.error(
     JSON.stringify({
       error: "Unknown command",
-      commands: ["resolve <path>", "verify [--json] [--fast] [--base <ref>]", "status", "flag --type <conflict|stale> --summary <text>", "fork <create|score|clean>"],
+      commands: [
+        "init --name <Project> [--owner <Handle>] [--layers a,b,c]",
+        "compile",
+        "resolve <path>",
+        "verify [--json] [--fast] [--base <ref>] [--strict-locks] [--allow-locked]",
+        "status",
+        "twin [--engine codex|claude] [--base main] [--dry-run]",
+        "sweep [--engine claude|codex] [--dry-run]",
+        "flag --type <conflict|stale> --summary <text> [--github]",
+        "fork <create|score|clean>",
+      ],
     })
   );
   return 1;

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "project": "Flowform",
+  "project": "__PROJECT_NAME__",
   "owner_locked": true,
   "authority_order": [
     "explicit_owner_directive",
@@ -10,12 +10,10 @@
     "active_task_scope"
   ],
   "intent": [
-    "Build Flowform as a fast, clean-room, deterministic visual design and canvas application.",
-    "Keep every user capability accessible through typed, headless actions with verifiable spatial geometry."
+    "Replace with 1-3 concise, owner-locked statements defining what this project is and what must remain true."
   ],
   "non_goals": [
-    "Do not copy source code, proprietary assets, or undocumented internals from external reference applications.",
-    "Do not introduce hidden global singletons, implicit auto-registration, or UI-only state mutations.",
+    "Do not introduce hidden global singletons, implicit auto-registration, or untyped escape hatches.",
     "Do not weaken existing tests, suppress type errors with 'any' or '@ts-ignore', or swallow exceptions silently."
   ],
   "layer_order": [
@@ -26,12 +24,11 @@
   ],
   "invariants": [
     "Dependencies flow strictly forward along layer_order; upward and cyclic imports are forbidden.",
-    "Every canvas or document mutation executes via a typed Action with deterministic undo/redo invertibility.",
-    "Runtime scene state and computed bounding-box geometry remain inspectable headlessly as JSON."
+    "Core domain mutations execute through explicit, typed contracts with deterministic automated verification."
   ],
   "halt_triggers": [
-    "Any UNSAT_CONFLICT reported by `scripts/lattice.ts resolve`.",
-    "Any ambiguity affecting product intent, visual direction, security boundaries, or public contracts.",
-    "Any requirement to alter locked files (axioms, decisions, harness, existing test assertions, or new dependencies)."
+    "Any UNSAT_CONFLICT reported by `scripts/lattice.ts resolve` or `compile`.",
+    "Any ambiguity affecting product intent, security boundaries, or public contracts.",
+    "Any task requiring edits to locked files (governance, harness, existing test assertions, or new dependencies)."
   ]
 }

@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "generated_from": "lattice/decisions.json",
+  "note": "Auto-compiled for zero-CLI agents (e.g. ChatGPT Web GitHub MCP). Do not hand-edit; run `bun run scripts/lattice.ts compile`.",
+  "decisions_sha256": "edbbed690f23ed23de02df49081e5007e66804fce22387c420be57a6f21da157",
+  "active_rules": [
+    {
+      "id": "DEC-001",
+      "priority": 100,
+      "scope": [
+        "src/**",
+        "packages/**",
+        "apps/**"
+      ],
+      "invariant": "Respect strict acyclic layer_order defined in lattice/axioms.json. Never import upward across layers.",
+      "enforced_by": "lint:layer-boundaries"
+    },
+    {
+      "id": "DEC-002",
+      "priority": 100,
+      "scope": [
+        "src/**",
+        "packages/**",
+        "apps/**"
+      ],
+      "invariant": "Route state mutations through explicit typed contracts/actions rather than hidden globals or direct UI mutation.",
+      "enforced_by": "tests:laws"
+    },
+    {
+      "id": "DEC-004",
+      "priority": 95,
+      "scope": [
+        "tests/**",
+        "src/**",
+        "packages/**",
+        "apps/**"
+      ],
+      "invariant": "Verify core invariants with property/round-trip laws and never introduce empty catch blocks.",
+      "enforced_by": "lattice:verify"
+    },
+    {
+      "id": "DEC-003",
+      "priority": 90,
+      "scope": [
+        "src/**",
+        "packages/**",
+        "apps/**"
+      ],
+      "invariant": "Encode domain states as strict discriminated unions / FSMs with exhaustive checks; keep modules focused and under ~400 lines.",
+      "enforced_by": "tsc:strict"
+    }
+  ]
+}

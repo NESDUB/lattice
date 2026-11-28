@@ -1,10 +1,12 @@
-# Replace @NESDUB with your GitHub username or team handle.
-# Enforce with a Branch Ruleset requiring Code Owner review on main.
+# Guardrail ownership (enforced automatically on public repos or GitHub Pro;
+# on Free private repos, .github/workflows/verify.yml --strict-locks enforces these locks on every PR).
 
 # 1. Agent Bootstrap & Owner Axioms
 /AGENTS.md               @NESDUB
-/lattice/axioms.json     @NESDUB
-/lattice/decisions.json  @NESDUB
+/CLAUDE.md               @NESDUB
+/GEMINI.md               @NESDUB
+/.claude/                @NESDUB
+/lattice/                @NESDUB
 
 # 2. Harness & CI Trust Wall
 /scripts/lattice.ts      @NESDUB
@@ -14,7 +16,3 @@
 /tests/                  @NESDUB
 /package.json            @NESDUB
 /bun.lock                @NESDUB
-# 4. Local Agent Adapters & Hooks
-/CLAUDE.md               @NESDUB
-/GEMINI.md               @NESDUB
-/.claude/                @NESDUB

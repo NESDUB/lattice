@@ -8,8 +8,8 @@
       "scope": ["src/**", "packages/**", "apps/**"],
       "supersedes": [],
       "conflicts_with": [],
-      "invariant": "Respect strict acyclic layer order: schema -> core -> actions -> ui. Never import upward across layers.",
-      "rationale": "Prevents rendering and UI concerns from leaking into pure domain state and keeps blast radius local.",
+      "invariant": "Respect strict acyclic layer_order defined in lattice/axioms.json. Never import upward across layers.",
+      "rationale": "Keeps domain logic pure, prevents circular coupling, and bounds blast radius.",
       "enforced_by": "lint:layer-boundaries"
     },
     {
@@ -19,9 +19,9 @@
       "scope": ["src/**", "packages/**", "apps/**"],
       "supersedes": [],
       "conflicts_with": [],
-      "invariant": "All document and scene-graph mutations must dispatch typed Actions through the Action Registry; UI handlers must not mutate state directly.",
-      "rationale": "Guarantees UI/headless parity, undo invertibility, and deterministic property testing.",
-      "enforced_by": "tests/laws/actions"
+      "invariant": "Route state mutations through explicit typed contracts/actions rather than hidden globals or direct UI mutation.",
+      "rationale": "Guarantees deterministic headless testing and clean separation of concerns.",
+      "enforced_by": "tests:laws"
     },
     {
       "id": "DEC-003",
@@ -30,30 +30,19 @@
       "scope": ["src/**", "packages/**", "apps/**"],
       "supersedes": [],
       "conflicts_with": [],
-      "invariant": "Encode interaction modes and domain unions as strict TypeScript ADTs/FSMs with exhaustive checks; keep modules focused and under ~400 lines.",
-      "rationale": "Makes illegal states unrepresentable at compile time and maximizes locality of behavior.",
+      "invariant": "Encode domain states as strict discriminated unions / FSMs with exhaustive checks; keep modules focused and under ~400 lines.",
+      "rationale": "Makes illegal states unrepresentable at compile time and maximizes agent locality of behavior.",
       "enforced_by": "tsc:strict"
     },
     {
       "id": "DEC-004",
       "status": "active",
-      "priority": 100,
-      "scope": ["**"],
-      "supersedes": [],
-      "conflicts_with": [],
-      "invariant": "External reference repositories are read-only research inputs. Keep Flowform specifications and implementations independently authored (clean-room).",
-      "rationale": "Preserves clean-room provenance and legal/architectural independence.",
-      "enforced_by": "review:clean-room"
-    },
-    {
-      "id": "DEC-005",
-      "status": "active",
       "priority": 95,
       "scope": ["tests/**", "src/**", "packages/**", "apps/**"],
       "supersedes": [],
       "conflicts_with": [],
-      "invariant": "Verify core invariants with property-based laws (undo invertibility, serialization round-trip, spatial geometry bounds) and never leave empty catch blocks.",
-      "rationale": "Prevents overfitting to narrow example tests and eliminates silent error masking.",
+      "invariant": "Verify core invariants with property/round-trip laws and never introduce empty catch blocks.",
+      "rationale": "Prevents overfitting to narrow unit examples and eliminates silent error masking.",
       "enforced_by": "lattice:verify"
     }
   ]
