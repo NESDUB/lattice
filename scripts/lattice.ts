@@ -3,6 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
+  closeSync,
+  openSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -1465,14 +1467,21 @@ function cmdStatus(): number {
 // bootstrap trust in arbitrary code already executing.
 function hostPrompt(question: string): string {
   process.stderr.write(question);
-  const byte = Buffer.alloc(1);
-  let line = "";
-  while (line.length < 128) {
-    const n = readSync(0, byte, 0, 1, null);
-    if (n === 0 || byte[0] === 10) return line.trim().toLowerCase();
-    if (byte[0] !== 13) line += String.fromCharCode(byte[0]);
+  // Reading process.stdin can be nonblocking after isTTY inspection. Open the
+  // controlling terminal explicitly and fail closed if there is no terminal.
+  const fd = openSync("/dev/tty", "r");
+  try {
+    const byte = Buffer.alloc(1);
+    let line = "";
+    while (line.length < 128) {
+      const n = readSync(fd, byte, 0, 1, null);
+      if (n === 0 || byte[0] === 10) return line.trim().toLowerCase();
+      if (byte[0] !== 13) line += String.fromCharCode(byte[0]);
+    }
+    return "";
+  } finally {
+    closeSync(fd);
   }
-  return "";
 }
 
 const HOST_SHA = /^[0-9a-f]{40}$/;
