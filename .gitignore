@@ -1,3 +1,4 @@
 
 # Lattice local proof state, drift log, and speculative forks
 .lattice/
+.DS_Store
