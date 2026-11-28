@@ -188,10 +188,10 @@ sha256sum -c workspace.bundle.sha256 && git clone workspace.bundle workspace
 
 ### Host verification (`PENDING_OWNER_VERIFY`)
 
-Some changes pass CI but can't be fully tested in a container: GUI/visuals, host scripts, local hardware or auth. Instead of claiming completion, the agent ends with `PENDING_OWNER_VERIFY` and a 4-part packet:
+Some changes pass CI but can't be fully tested in a container or sandbox (including sandboxed CLI agents): GUI/visuals, host scripts, local hardware or auth. CI `PASS` alone is not completion when runtime verification is outstanding. The agent ends with `PENDING_OWNER_VERIFY` until the owner supplies passing host evidence for the exact commit, and provides a 4-part packet:
 
 1. **Why** host verification is needed, plus branch, commit SHA, and CI Blackboard status.
-2. **One copy-pasteable shell block** starting with `git fetch` + checkout in your existing repo, with no placeholders; destructive or persistent side effects are flagged with `WARNING:`.
+2. **One copy-pasteable, idempotent shell block** starting with `git fetch` + checkout pinned to the exact commit in your existing repo, with no placeholders; precede destructive or persistent side effects with a `# WARNING:` comment inside the block.
 3. **Explicit PASS / FAIL criteria.**
 4. **What to paste back**, plus a one-line cleanup/return-to-main command.
 
@@ -206,7 +206,7 @@ bun run scripts/lattice.ts handoff set --objective "Ship the settings window" \
   --verify-cleanup "git checkout main"
 ```
 
-`--verify-cmd` and `--verify-expect` are repeatable; `status` and `handoff show` report `handoff_pending_local_verify: true` until the handoff is replaced or cleared. These commands are **display only**: Lattice never executes them, so review them before you run them.
+`--verify-cmd` and `--verify-expect` are repeatable; `--verify-reason` and optional `--verify-cleanup` are single-use. Supplying any `--verify-*` flag requires a non-blank reason, at least one non-blank command, and at least one non-blank expectation. `status` and `handoff show` report `handoff_pending_local_verify: true` until the handoff is replaced or cleared; do not discard pending checks before passing owner evidence is received. These commands and cleanup are **display only**: Lattice never executes them, so review them before you run them.
 
 ## Customizing for Your Project
 

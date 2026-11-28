@@ -1194,7 +1194,8 @@ function handoffForStatus(liveDigest: string): Record<string, unknown> {
       handoff_references_unmet: unmet.map((r) => ({ path: r.path, location: r.location, state: r.state })),
     };
   } catch (err) {
-    return { handoff_error: `Malformed ${HANDOFF_REL}: ${String(err)}` };
+    // Unreadable handoff state cannot establish that no host verification is owed.
+    return { handoff_error: `Malformed ${HANDOFF_REL}: ${String(err)}`, handoff_pending_local_verify: true, verify_local_notice: VERIFY_LOCAL_NOTICE };
   }
 }
 
@@ -1259,6 +1260,11 @@ function cmdHandoff(args: string[]): number {
     }
     let verifyLocal: VerifyLocal | undefined;
     const verifyFlags = ["--verify-reason", "--verify-cmd", "--verify-expect", "--verify-cleanup"];
+    const unknownVerifyFlag = args.find((arg) => arg.startsWith("--verify-") && !verifyFlags.includes(arg));
+    if (unknownVerifyFlag) {
+      console.error(JSON.stringify({ error: `Unknown verification flag: ${unknownVerifyFlag}` }));
+      return 1;
+    }
     if (verifyFlags.some((f) => args.includes(f))) {
       const reason = getArg("--verify-reason");
       const commands = getAll("--verify-cmd");
