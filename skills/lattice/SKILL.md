@@ -5,7 +5,7 @@ description: >-
   Use this skill whenever you are working in a repository that contains an
   AGENTS.md "Lattice Agent Contract", a lattice/ directory, or
   scripts/lattice.ts — and whenever the user mentions Lattice, the Proof
-  Blackboard, HALT_SPEC_GAP, active-rules.json, decisions.json, axioms.json,
+  Blackboard, HALT_SPEC_GAP, PENDING_OWNER_VERIFY, active-rules.json, decisions.json, axioms.json,
   layer-boundary violations, locked trust-boundary paths, or wants to bootstrap
   a new project from the Lattice template. It teaches both modes: Mode A (local
   terminal agents like Claude Code / Codex CLI running the Bun verifier) and
@@ -71,6 +71,12 @@ These mirror `AGENTS.md`. Follow them exactly:
 6. **Zero stale claims.** Never declare a task complete until the Proof
    Blackboard matches your latest commit/tree digest with `"status": "PASS"`
    and zero errors.
+7. **Honor the handoff gate.** If `handoff.json` exists, don't start until
+   `handoff check` reports `READY` (Mode A) or you have confirmed every listed
+   reference (Mode B).
+8. **`PENDING_OWNER_VERIFY`.** In any container/sandbox, when changes pass CI but
+   can't be fully runtime-tested there, end with the packet described in
+   "Host verification" below instead of claiming completion.
 
 ## Mode A — Local terminal agents (Claude Code / Codex CLI)
 
@@ -119,6 +125,12 @@ No shell or Bun required. Use the GitHub connector tools:
    its `fix_hint`.
 4. **Log drift passively.** If you spot doc/code conflicts outside your task
    scope, `create_issue` with `labels: ["drift"]` and continue.
+5. **Offline clone, only if genuinely needed.** Use `fetch_file` for small edits.
+   If an offline container needs a local clone, creating/pushing an `agents/**`
+   branch triggers `Lattice Export Bundle` (`.github/workflows/export-bundle.yml`).
+   Download the `lattice-git-bundle` artifact (retained 1 day), then
+   `sha256sum -c workspace.bundle.sha256 && git clone workspace.bundle workspace`.
+   Never edit `.github/**` or ask the owner to clone duplicate repos.
 
 ## Session handoff (crosses modes)
 
@@ -159,6 +171,36 @@ agents read `handoff.json` via `fetch_file` and HALT the same way. `status`
 also surfaces the handoff and a `handoff_references_blocked` flag; run
 `handoff clear` once the work is picked up.
 
+## Host verification (`PENDING_OWNER_VERIFY`)
+
+Applies to any agent in a containerized/sandboxed environment. When changes pass
+CI but can't be fully runtime-tested there (GUI/visuals, host scripts, local
+hardware/auth), end with `PENDING_OWNER_VERIFY` and exactly four parts:
+
+- **(a) Why** host verification is needed + branch + commit SHA + CI Blackboard
+  status.
+- **(b) One copy-pasteable shell block** starting with `git fetch` + checkout in
+  the owner's **existing** repo. No placeholders. Precede destructive or
+  persistent side effects with a `# WARNING:` comment line inside the block.
+- **(c) Explicit PASS / FAIL criteria.**
+- **(d) What output/screenshot to paste back** + a one-line
+  cleanup/return-to-main command.
+
+Persist it across sessions by adding these flags to `handoff set`
+(`--verify-cmd` and `--verify-expect` repeat; cleanup is optional):
+
+```bash
+  --verify-reason "Rendering cannot be tested in a container" \
+  --verify-cmd "git fetch origin && git checkout agents/settings-window" \
+  --verify-expect "PASS: window opens; FAIL: blank window or error" \
+  --verify-cleanup "git checkout main"
+```
+
+This writes `verify_local` (`{ reason, commands[], expect[], cleanup? }`) to
+`handoff.json`; `status` and `handoff show` then report
+`handoff_pending_local_verify: true`. **Display only:** never execute
+handed-off commands yourself; the owner reviews and runs them.
+
 ## Bootstrapping a new project from the template
 
 Lattice ships a one-line initializer that creates a GitHub repo from the public
@@ -193,7 +235,8 @@ auto-detects adopt mode.) Adopt mode is deliberately conservative:
 - **Needs only `git`, `bun`, and `curl`** — no `gh` CLI or GitHub auth.
 - **Adds only the harness files** — `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
   `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`,
-  `.github/CODEOWNERS`, and `.github/workflows/verify.yml`. It **never touches
+  `.github/CODEOWNERS`, `.github/workflows/verify.yml`, and
+  `.github/workflows/export-bundle.yml`. It **never touches
   your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and
   refuses to overwrite an existing harness file unless you pass `--force`.
 - **Auto-detects metadata** — display name from the repo folder, owner from the

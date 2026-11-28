@@ -1,0 +1,45 @@
+name: Lattice Export Bundle
+
+# Exports the current branch as a verifiable git bundle so an offline container
+# can clone it without network access. Never runs on main or regular branches.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["agents/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  export-bundle:
+    name: Export Git Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create, verify, and checksum bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Fall back to HEAD when there is no local branch (e.g. dispatched on a tag).
+          if git show-ref --verify --quiet "refs/heads/${GITHUB_REF_NAME}"; then
+            git bundle create workspace.bundle HEAD "refs/heads/${GITHUB_REF_NAME}"
+          else
+            git bundle create workspace.bundle HEAD
+          fi
+          git bundle verify workspace.bundle
+          sha256sum workspace.bundle > workspace.bundle.sha256
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lattice-git-bundle
+          path: |
+            workspace.bundle
+            workspace.bundle.sha256
+          if-no-files-found: error
+          retention-days: 1

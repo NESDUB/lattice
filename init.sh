@@ -61,6 +61,7 @@ HARNESS_FILES=(
   "scripts/lattice.ts"
   ".github/CODEOWNERS"
   ".github/workflows/verify.yml"
+  ".github/workflows/export-bundle.yml"
 )
 
 # ------------------------------------------------------------------------------

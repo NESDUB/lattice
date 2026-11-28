@@ -104,7 +104,7 @@ curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash 
 Adopt mode is deliberately conservative:
 
 - **Needs only `git`, `bun`, and `curl`** — no `gh` CLI or GitHub auth required.
-- **Adds only the harness** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`, `.github/CODEOWNERS`, `.github/workflows/verify.yml`). It **never touches your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and refuses to overwrite an existing harness file unless you pass `--force`.
+- **Adds only the harness** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `lattice/*.json`, `scripts/lattice.ts`, `.github/CODEOWNERS`, `.github/workflows/verify.yml`, `.github/workflows/export-bundle.yml`). It **never touches your `src/`, `tests/`, `README.md`, `package.json`, or `bun.lock`**, and refuses to overwrite an existing harness file unless you pass `--force`.
 - **Auto-detects** your project name (from the folder) and owner (from the `origin` remote), appends `.lattice/` to `.gitignore`, then stamps, compiles, and verifies.
 - **Does not commit or push** — it prints next steps so you review `git status` and commit yourself.
 
@@ -144,6 +144,7 @@ Lattice is intentionally tiny—just a handful of focused files with zero npm de
 | `scripts/lattice.ts` | The entire Lattice engine: rule solver, layer checker, lock guard, and local critics. | 🔒 Yes |
 | `skills/lattice/SKILL.md` | Installable Agent Skill packaging the operating contract (`npx skills add NESDUB/lattice`). | ✏️ Editable |
 | `.github/workflows/verify.yml` | Runs all checks on GitHub, blocks locked-file tampering on PRs, and posts the Proof Blackboard. | 🔒 Yes |
+| `.github/workflows/export-bundle.yml` | Read-only, on-demand git bundle export for offline containers. Runs only on manual dispatch or pushes to `agents/**`. | 🔒 Yes |
 | `.github/CODEOWNERS` | Marks guardrails, tests, and dependencies as owner-controlled. | 🔒 Yes |
 | `src/schema/geometry.ts` | Starter example module showing clean bottom-layer types. | ✏️ Editable |
 | `tests/laws/` | Starter property/invariant tests (replace or expand for your app). | 🔒 Yes |
@@ -174,6 +175,38 @@ All commands return clean, machine-readable JSON so agents (and humans) always s
 The verifier proves your code is *correct*; it says nothing about *what the previous agent was doing or why*. Lattice closes that gap with a **cross-mode session handoff**: a committed `handoff.json` at the repo root that records the objective, what's done, what's next, open blockers, and—critically—**the reference material the outgoing agent was actively using** (in-repo files and external specs/docs alike).
 
 Handoffs work in any direction across both modes (local ↔ ChatGPT Web). The receiving agent runs `handoff check` (Mode A) or reads `handoff.json` (Mode B) **before doing any work**: if it lacks any listed reference, the gate reports `BLOCKED` and the agent must **stop and request those references from you** rather than guessing at what a missing spec or design file contained. External references are confirmed with `handoff ack` once obtained. `handoff.json` lives in your repo (gitignored runtime state like the Blackboard stays in `.lattice/`).
+
+## Containerized Agent Workflows
+
+### Git bundle export (`export-bundle.yml`)
+
+For small edits, web agents read files directly with `fetch_file`. When an offline container genuinely needs a full clone, pushing an `agents/**` branch (or running **Lattice Export Bundle** manually) produces a `lattice-git-bundle` artifact containing `workspace.bundle` and `workspace.bundle.sha256`. The workflow has read-only permissions, never runs on `main` or regular branches, and its artifact expires after 1 day. Inside the container:
+
+```bash
+sha256sum -c workspace.bundle.sha256 && git clone workspace.bundle workspace
+```
+
+### Host verification (`PENDING_OWNER_VERIFY`)
+
+Some changes pass CI but can't be fully tested in a container: GUI/visuals, host scripts, local hardware or auth. Instead of claiming completion, the agent ends with `PENDING_OWNER_VERIFY` and a 4-part packet:
+
+1. **Why** host verification is needed, plus branch, commit SHA, and CI Blackboard status.
+2. **One copy-pasteable shell block** starting with `git fetch` + checkout in your existing repo, with no placeholders; destructive or persistent side effects are flagged with `WARNING:`.
+3. **Explicit PASS / FAIL criteria.**
+4. **What to paste back**, plus a one-line cleanup/return-to-main command.
+
+To carry the request across sessions, record it on the handoff:
+
+```bash
+bun run scripts/lattice.ts handoff set --objective "Ship the settings window" \
+  --verify-reason "Window rendering cannot be tested in a container" \
+  --verify-cmd "git fetch origin && git checkout agents/settings-window" \
+  --verify-cmd "bun run dev" \
+  --verify-expect "PASS: the settings window opens; FAIL: blank window or error" \
+  --verify-cleanup "git checkout main"
+```
+
+`--verify-cmd` and `--verify-expect` are repeatable; `status` and `handoff show` report `handoff_pending_local_verify: true` until the handoff is replaced or cleared. These commands are **display only**: Lattice never executes them, so review them before you run them.
 
 ## Customizing for Your Project
 
