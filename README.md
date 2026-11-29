@@ -67,11 +67,21 @@ bun run scripts/lattice.ts host-verify --local --script tools/verify-lattice-sel
 | `bun run scripts/lattice.ts horizon reconcile` | Bank a completed frontier as `settled`, clear `frontier.json`, and surface realizations before reshaping `map.json`. |
 | `bun run scripts/lattice.ts horizon pivot --reason "..." [--return-to-fog]` | Record a mid-flight architectural realization (and optionally return the active frontier to fog cleanly). |
 | `bun run scripts/lattice.ts host-verify --branch <b> --sha <sha> --script <p> --sha256 <hex>` | Trusted owner launcher: verifies commit + script SHA-256, prompts `[y/v/N]` *before* execution, runs in a detached worktree, saves `.log`/`.json`, and copies evidence to clipboard. |
-| `bun run scripts/lattice.ts handoff set \| show \| check \| ack \| clear` | Cross-mode session handoff (`handoff.json`) with hard reference gate and display-only `verify_local`. |
+| `bun run scripts/lattice.ts handoff set --cross-mode --objective "..."` | Create schema v2.0 baton with cryptographic bindings, relay identity, dead ends, assumptions and scope fence. |
+| `bun run scripts/lattice.ts handoff show \| check \| ack \| clear` | Inspect or admit baton, acknowledge external refs, or cleanly close. Hard freshness/governance/ref-hash gate; pending host verification is display-only. |
+| `bun run scripts/lattice.ts verify --json --forbid-handoff` | Final merge readiness: fail if a handoff remains, without relaxing any existing gate. |
 | `bun run scripts/lattice.ts resolve <path>` | Query exact active constraints for a path; halts on `UNSAT_CONFLICT`. |
 | `bun run scripts/lattice.ts compile` | Recompile `lattice/decisions.json` → `lattice/active-rules.json` (SHA-256 bound). |
 | `bun run scripts/lattice.ts flag --type <conflict\|stale\|realization> --summary "..."` | Passively log drift or mid-frontier realizations without derailing active work (`--github` files an issue). |
 | `bun run scripts/lattice.ts twin \| sweep \| fork` | Zero-API-key local Adversarial Twin, Entropy Sweep, and speculative `git worktree` spikes. |
+
+## Session Handoffs — Zero-Drift v2.0
+
+Outgoing agents commit and push relevant state, then `handoff set --cross-mode --objective "..." --ref 'path :: why'` on the active branch. Add rejected approaches (`--dead-end`), provisional or confirmed assumptions, `--next-file`, `--do-not-touch`, and versioned external references as needed. A new baton chains its prior ID unless `--fresh` is used. Handoff-only commits preserve the content digest while HEAD remains explicit.
+
+Incoming agents require `handoff check` = `READY` before reproducing the recorded proof baseline and editing. `STALE_HANDOFF`, `GOVERNANCE_DRIFT`, or `BLOCKED` require a halt. Acknowledge external references with `handoff ack --have '<locator>'` for this baton only. Handoff cannot override locked governance or frontier; `verify_local` is untrusted display-only data and pending owner evidence bars completion.
+
+Finish with `handoff clear`, commit deletion and `verify --json --forbid-handoff`, or explicitly relay on the branch. See [the Lattice skill](skills/lattice/SKILL.md#session-handoff-handoffjson--zero-drift-v20) for the full 18-rule lifecycle and schema.
 
 ## What's Inside
 

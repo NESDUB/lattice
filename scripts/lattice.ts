@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -11,6 +11,7 @@ import {
   readdirSync,
   readFileSync,
   readSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -130,6 +131,7 @@ interface HandoffReference {
   path: string;
   why: string;
   location: "repo" | "external";
+  sha256?: string;
 }
 
 interface VerifyLocal {
@@ -141,21 +143,36 @@ interface VerifyLocal {
   cleanup?: string;
 }
 
+interface HandoffBindings {
+  branch: string;
+  git_head: string | null;
+  tree_digest: string;
+  dirty: boolean;
+  axioms_hash: string;
+  decisions_sha256: string;
+  frontier_id: string | null;
+  frontier_hash: string | null;
+}
+
 interface Handoff {
-  schema_version: string;
+  schema_version: "2.0";
+  handoff_id: string;
+  parent_handoff_id: string | null;
   generated_at: string;
   from_mode: string | null;
   author: string | null;
-  git_head: string | null;
-  tree_digest: string;
+  bindings: HandoffBindings;
   objective: string;
   done: string[];
   next: string[];
   blockers: string[];
+  dead_ends: { approach: string; failure_signature: string; why_rejected: string }[];
+  assumptions: { text: string; status: "confirmed_by_owner" | "provisional_unconfirmed" }[];
+  scope_fence: { touched_files: string[]; next_files: string[]; do_not_touch: string[] };
   references: HandoffReference[];
-  proof: { status: string; tree_digest: string; current: boolean } | null;
+  proof: { status: string; tree_digest: string | null; current: boolean; failing_lemmas: string[]; proven_lemmas?: string[] };
   open_drift_flags: number;
-  verify_local?: VerifyLocal;
+  verify_local: VerifyLocal | null;
 }
 
 interface DriftEntry {
@@ -360,19 +377,44 @@ function getGitSnapshot(cwd = ROOT): { head: string | null; dirty: boolean; tree
   const head = headRes.code === 0 ? headRes.stdout.trim() : null;
   const excludeHandoff = `:(exclude)${HANDOFF_REL}`;
   const statusRes = runCmd(["git", "status", "--porcelain=v1", "--", ".", excludeHandoff], cwd);
+  if (statusRes.code !== 0) throw new Error("Cannot inspect working tree status.");
   const dirty = statusRes.stdout.trim().length > 0;
 
+  // Keep actual HEAD in the snapshot, but exclude handoff-only transport commits
+  // from the digest just as we exclude the handoff file from live diffs.
+  let digestHead = head;
+  while (digestHead) {
+    const parents = runCmd(["git", "rev-list", "--parents", "-n", "1", digestHead], cwd);
+    if (parents.code !== 0) throw new Error("Cannot resolve snapshot ancestry.");
+    const ids = parents.stdout.trim().split(/\s+/);
+    if (ids.length !== 2) break;
+    const diff = runCmd(["git", "diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", "-z", ids[1], digestHead], cwd);
+    if (diff.code !== 0) throw new Error("Cannot inspect snapshot ancestry.");
+    const changed = diff.stdout.split("\0").filter(Boolean);
+    if (changed.length === 0 || changed.some((p) => p !== HANDOFF_REL)) break;
+    digestHead = ids[1];
+  }
+
   const hasher = createHash("sha256");
-  hasher.update(`HEAD:${head ?? "UNBORN"}\n`);
+  hasher.update("HEAD:" + (digestHead ?? "UNBORN") + "\n");
   if (head) {
-    hasher.update(runCmd(["git", "diff", "HEAD", "--binary", "--", ".", excludeHandoff], cwd).stdout);
+    const diff = runCmd(["git", "diff", "HEAD", "--binary", "--", ".", excludeHandoff], cwd);
+    if (diff.code !== 0) throw new Error("Cannot inspect working tree diff.");
+    hasher.update(diff.stdout);
+    // Index-only divergence (e.g. staged change reverted in the worktree)
+    // is relevant local state too; clean snapshots retain their old digest.
+    const staged = runCmd(["git", "diff", "--cached", "HEAD", "--binary", "--", ".", excludeHandoff], cwd);
+    if (staged.code !== 0) throw new Error("Cannot inspect staged snapshot.");
+    if (staged.stdout && staged.stdout !== diff.stdout) {
+      hasher.update("\nINDEX-DIVERGENCE\n").update(staged.stdout);
+    }
   }
   const untrackedCmd = head
-    ? ["git", "ls-files", "--others", "--exclude-standard"]
-    : ["git", "ls-files", "--cached", "--others", "--exclude-standard"];
-  const files = runCmd(untrackedCmd, cwd)
-    .stdout.split("\n")
-    .map((s) => s.trim())
+    ? ["git", "ls-files", "-z", "--others", "--exclude-standard"]
+    : ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"];
+  const untracked = runCmd(untrackedCmd, cwd);
+  if (untracked.code !== 0) throw new Error("Cannot enumerate snapshot files.");
+  const files = untracked.stdout.split("\0")
     .filter(Boolean)
     .filter((rel) => rel !== HANDOFF_REL)
     .sort();
@@ -1050,7 +1092,7 @@ function detectNewDependencies(baseCommit: string | null, cwd = ROOT): string[] 
 }
 
 function runVerify(
-  opts: { fast: boolean; base: string | null; strictLocks: boolean; allowLocked: boolean },
+  opts: { fast: boolean; base: string | null; strictLocks: boolean; allowLocked: boolean; forbidHandoff?: boolean },
   cwd = ROOT
 ): number {
   const snap = getGitSnapshot(cwd);
@@ -1096,6 +1138,19 @@ function runVerify(
     }
   } else {
     proven.push("lattice:trust-boundary-intact");
+  }
+
+  // Relay PRs may carry a baton; final owner merge checks must not.
+  if (existsSync(join(cwd, HANDOFF_REL))) {
+    diags.push({
+      code: "ACTIVE_HANDOFF_PRESENT",
+      severity: opts.forbidHandoff ? "error" : "warning",
+      file: HANDOFF_REL,
+      line: null,
+      rule: "lattice:handoff-closure",
+      message: "Clear handoff.json via handoff clear before merging to main",
+      fix_hint: "Complete or explicitly relay the objective; for final merge run handoff clear and verify --forbid-handoff.",
+    });
   }
 
   // Gate 5: New dependency slopsquatting gate
@@ -2036,21 +2091,123 @@ function cmdFork(args: string[]): number {
 // ------------------------------------------------------------------------------
 // Cross-Mode Session Handoff (`handoff`) + Display-Only SCIVP `verify_local`
 // ------------------------------------------------------------------------------
+const HANDOFF_ID_RE = /^ho-\d{8}-[0-9a-f]{6}$/;
+const HASH_RE = /^[0-9a-f]{64}$/;
+const MAX_HANDOFF_TEXT = 4096;
+const MAX_HANDOFF_ITEMS = 256;
+const MAX_HANDOFF_BYTES = 1024 * 1024;
+
+function handoffText(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= MAX_HANDOFF_TEXT;
+}
+function textList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= MAX_HANDOFF_ITEMS && value.every(handoffText);
+}
+function hashValue(value: unknown): value is string {
+  return typeof value === "string" && HASH_RE.test(value);
+}
+function handoffId(value: unknown): value is string {
+  return typeof value === "string" && HANDOFF_ID_RE.test(value);
+}
+
+function repoRefHash(path: string, cwd = ROOT): string | null {
+  if (!path || isAbsolute(path) || path.split(/[\\/]/).includes("..")) return null;
+  const root = realpathSync(cwd);
+  const abs = resolve(root, path);
+  if (!existsSync(abs)) return null;
+  const real = realpathSync(abs);
+  const rel = relative(root, real);
+  if (rel === "" || rel === ".." || rel.startsWith("../") || rel.startsWith("..\\") ||
+      isAbsolute(rel) || rel === HANDOFF_REL || rel.split(/[\\/]/).some((p) => p === ".git" || p === ".lattice")) return null;
+  if (!statSync(real).isFile()) return null;
+  return sha256(readFileSync(real));
+}
+
 function parseReference(raw: string, location: "repo" | "external"): HandoffReference {
   const idx = raw.indexOf("::");
   const path = (idx >= 0 ? raw.slice(0, idx) : raw).trim();
   const why = idx >= 0 ? raw.slice(idx + 2).trim() : "";
-  return { path, why, location };
+  if (!handoffText(path) || !handoffText(why)) throw new Error("Reference requires path/locator :: why.");
+  if (location === "external") return { path, why, location };
+  const digest = repoRefHash(path);
+  if (!digest) throw new Error("Missing or invalid repo reference: " + path);
+  return { path, why, location, sha256: digest };
 }
 
-function loadExternalAcks(handoffDigest: string): Set<string> {
+function liveHandoffBindings(): HandoffBindings {
+  const snap = getGitSnapshot();
+  const branch = runCmd(["git", "branch", "--show-current"]);
+  if (branch.code !== 0 || !snap.head) throw new Error("Handoff requires a committed Git repository.");
+  const frontierPath = join(ROOT, FRONTIER_REL);
+  const frontier = existsSync(frontierPath) ? readFileSync(frontierPath) : null;
+  return {
+    branch: branch.stdout.trim() || "HEAD",
+    git_head: snap.head,
+    tree_digest: snap.treeDigest,
+    dirty: snap.dirty,
+    axioms_hash: sha256(readFileSync(join(ROOT, "lattice/axioms.json"))),
+    decisions_sha256: sha256(readFileSync(join(ROOT, "lattice/decisions.json"))),
+    frontier_id: frontier ? (JSON.parse(frontier.toString("utf8")) as FrontierFile).capability_id : null,
+    frontier_hash: frontier ? sha256(frontier) : null,
+  };
+}
+
+function touchedHandoffFiles(): string[] {
+  const tracked = runCmd(["git", "diff", "HEAD", "--no-renames", "--name-only", "-z", "--", ".", ":(exclude)" + HANDOFF_REL]);
+  const staged = runCmd(["git", "diff", "--cached", "--no-renames", "--name-only", "-z", "--", ".", ":(exclude)" + HANDOFF_REL]);
+  const untracked = runCmd(["git", "ls-files", "-z", "--others", "--exclude-standard"]);
+  if ([tracked, staged, untracked].some((r) => r.code !== 0)) throw new Error("Cannot inspect handoff scope.");
+  return [...new Set([tracked, staged, untracked].flatMap((r) => r.stdout.split("\0")).filter((p) => p && p !== HANDOFF_REL))].sort();
+}
+
+function validateHandoff(ho: Handoff): void {
+  if (!ho || ho.schema_version !== "2.0" || !handoffId(ho.handoff_id) ||
+      !(ho.parent_handoff_id === null || handoffId(ho.parent_handoff_id)) || ho.parent_handoff_id === ho.handoff_id ||
+      !handoffText(ho.generated_at) || !handoffText(ho.objective) ||
+      !(ho.from_mode === null || ho.from_mode === "A" || ho.from_mode === "B") ||
+      !(ho.author === null || handoffText(ho.author)) ||
+      ![ho.done, ho.next, ho.blockers].every(textList)) throw new Error("Invalid or legacy handoff; owner must serialize schema 2.0.");
+  const b = ho.bindings;
+  if (!b || !handoffText(b.branch) || typeof b.git_head !== "string" || !/^[0-9a-f]{40,64}$/.test(b.git_head) ||
+      typeof b.dirty !== "boolean" || ![b.tree_digest, b.axioms_hash, b.decisions_sha256].every(hashValue) ||
+      !(b.frontier_id === null || handoffText(b.frontier_id)) || !(b.frontier_hash === null || hashValue(b.frontier_hash)))
+    throw new Error("Invalid handoff bindings.");
+  if (!Array.isArray(ho.dead_ends) || ho.dead_ends.length > MAX_HANDOFF_ITEMS ||
+      !ho.dead_ends.every((d) => d && [d.approach, d.failure_signature, d.why_rejected].every(handoffText)) ||
+      !Array.isArray(ho.assumptions) || ho.assumptions.length > MAX_HANDOFF_ITEMS ||
+      !ho.assumptions.every((a) => a && handoffText(a.text) && ["confirmed_by_owner", "provisional_unconfirmed"].includes(a.status)) ||
+      !ho.scope_fence || ![ho.scope_fence.touched_files, ho.scope_fence.next_files, ho.scope_fence.do_not_touch].every(textList))
+    throw new Error("Invalid dead ends, assumptions or scope fence.");
+  if (!Array.isArray(ho.references) || ho.references.length > MAX_HANDOFF_ITEMS ||
+      !ho.references.every((r) => r && handoffText(r.path) && handoffText(r.why) &&
+        (r.location === "external" || (r.location === "repo" && hashValue(r.sha256)))))
+    throw new Error("Invalid handoff references.");
+  const p = ho.proof;
+  if (!p || !["PASS", "FAIL", "UNSAT_CONFLICT", "UNVERIFIED"].includes(p.status) ||
+      !(p.tree_digest === null || hashValue(p.tree_digest)) || typeof p.current !== "boolean" ||
+      !textList(p.failing_lemmas) || (p.proven_lemmas !== undefined && !textList(p.proven_lemmas)) || (p.current && p.tree_digest !== b.tree_digest))
+    throw new Error("Invalid proof snapshot.");
+  const v = ho.verify_local;
+  if (v !== null && (!v || !handoffText(v.reason) || !textList(v.expect) || !v.expect.length ||
+      (v.commands !== undefined && !textList(v.commands)) ||
+      (!v.script && !v.commands?.length) || (v.script !== undefined && (!handoffText(v.script) || !hashValue(v.script_sha256))) ||
+      (v.script_sha256 !== undefined && !v.script) || (v.cleanup !== undefined && !handoffText(v.cleanup))))
+    throw new Error("Invalid display-only verification request.");
+}
+
+function readHandoff(): Handoff {
+  if (statSync(HANDOFF_PATH).size > MAX_HANDOFF_BYTES) throw new Error("Handoff exceeds 1 MiB.");
+  const ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+  validateHandoff(ho);
+  return ho;
+}
+
+function loadExternalAcks(ho: Handoff): Set<string> {
   if (!existsSync(HANDOFF_ACK_PATH)) return new Set();
   try {
-    const ack = JSON.parse(readFileSync(HANDOFF_ACK_PATH, "utf8")) as {
-      handoff_tree_digest: string;
-      acknowledged: string[];
-    };
-    if (ack.handoff_tree_digest !== handoffDigest) return new Set();
+    const ack = JSON.parse(readFileSync(HANDOFF_ACK_PATH, "utf8"));
+    if (ack.handoff_id !== ho.handoff_id || ack.handoff_tree_digest !== ho.bindings.tree_digest ||
+        !textList(ack.acknowledged)) return new Set();
     return new Set(ack.acknowledged);
   } catch {
     return new Set();
@@ -2060,45 +2217,79 @@ function loadExternalAcks(handoffDigest: string): Set<string> {
 function evaluateReferences(refs: HandoffReference[], acks: Set<string>, cwd = ROOT) {
   const evaluated = refs.map((r) => {
     if (r.location === "repo") {
-      const present = existsSync(join(cwd, r.path));
-      return { ...r, state: present ? "present" : "MISSING" };
+      let actual: string | null = null;
+      try {
+        actual = repoRefHash(r.path, cwd);
+      } catch {
+        return { ...r, state: "MISSING" };
+      }
+      return { ...r, live_sha256: actual, state: !actual ? "MISSING" : actual === r.sha256 ? "present" : "MODIFIED_REF" };
     }
     return { ...r, state: acks.has(r.path) ? "confirmed" : "EXTERNAL_MUST_CONFIRM" };
   });
-  const satisfied = (s: string) => s === "present" || s === "confirmed";
-  const unmet = evaluated.filter((r) => !satisfied(r.state));
+  const unmet = evaluated.filter((r) => r.state !== "present" && r.state !== "confirmed");
   return { evaluated, unmet, blocked: unmet.length > 0 };
 }
 
-function pendingVerifyView(ho: Handoff): Record<string, unknown> {
-  const pending = ho.verify_local !== undefined && ho.verify_local !== null;
-  return { handoff_pending_local_verify: pending, ...(pending ? { verify_local_notice: VERIFY_LOCAL_NOTICE } : {}) };
+function pendingVerifyView(ho: Handoff, live?: HandoffBindings): Record<string, unknown> {
+  // A local artifact is evidence, not authorization to execute instructions.
+  // Commands-only requests cannot be correlated to a script hash.
+  let pending = ho.verify_local !== null;
+  const v = ho.verify_local;
+  const evidence = join(LATTICE_DIR, "last-host-verify.json");
+  if (pending && v?.script && v.script_sha256 && !v.commands?.length && live && !live.dirty && !ho.bindings.dirty &&
+      live.tree_digest === ho.bindings.tree_digest && existsSync(evidence)) {
+    try {
+      const e = JSON.parse(readFileSync(evidence, "utf8"));
+      if (repoRefHash(v.script) === v.script_sha256 && e.status === "passed" && e.scope === "host_acceptance_only" && e.branch === ho.bindings.branch &&
+          (e.commit_sha === ho.bindings.git_head || e.commit_sha === live.git_head) &&
+          e.script === v.script && e.script_sha256 === v.script_sha256 &&
+          e.counts?.failed === 0 && e.counts?.blocked === 0 &&
+          Array.isArray(e.checks) && e.checks.length > 0 &&
+          e.checks.some((c: { id: string; status: string }) => c.id === "consent" && c.status === "passed") &&
+          e.checks.every((c: { mandatory: boolean; executed: boolean; status: string }) => !c.mandatory || (c.executed && c.status === "passed")))
+        pending = false;
+    } catch {
+      pending = true;
+    }
+  }
+  return { pending_owner_verify: pending, handoff_pending_local_verify: pending,
+    verify_local_notice: VERIFY_LOCAL_NOTICE, ...(pending ? { host_verification_status: "PENDING_OWNER_VERIFY" } : {}) };
 }
 
-function handoffForStatus(liveDigest: string): Record<string, unknown> {
-  if (!existsSync(HANDOFF_PATH)) return { handoff_pending_local_verify: false };
+function handoffAdmission(ho: Handoff, live: HandoffBindings) {
+  const governanceKeys = ["axioms_hash", "decisions_sha256", "frontier_id", "frontier_hash"] as const;
+  const freshnessKeys = ["tree_digest", "dirty", "branch"] as const;
+  const governance = governanceKeys.filter((k) => live[k] !== ho.bindings[k]);
+  const freshness = freshnessKeys.filter((k) => live[k] !== ho.bindings[k]);
+  const refs = evaluateReferences(ho.references, loadExternalAcks(ho));
+  const status = governance.length ? "GOVERNANCE_DRIFT" : freshness.length ? "STALE_HANDOFF" : refs.blocked ? "BLOCKED" : "READY";
+  return {
+    status, objective: ho.objective, handoff_id: ho.handoff_id,
+    mismatched_keys: [...governance, ...freshness], live_bindings: live,
+    references: refs.evaluated, unmet: refs.unmet, scope_fence: ho.scope_fence,
+    proof: ho.proof, ...pendingVerifyView(ho, live),
+    next: status === "READY"
+      ? "Reproduce the proof baseline before editing. Pending owner verification bars completion or reliance on unverified behavior."
+      : "HALT. Reconcile binding drift with the owner or satisfy current reference acknowledgments; do not edit.",
+  };
+}
+
+function handoffForStatus(_liveDigest: string): Record<string, unknown> {
+  if (!existsSync(HANDOFF_PATH)) return { pending_owner_verify: false, handoff_pending_local_verify: false };
   try {
-    const ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
-    const refs = ho.references ?? [];
-    const { unmet, blocked } = evaluateReferences(refs, loadExternalAcks(ho.tree_digest));
+    const ho = readHandoff();
+    const admission = handoffAdmission(ho, liveHandoffBindings());
     return {
-      handoff: {
-        objective: ho.objective,
-        next: ho.next,
-        blockers: ho.blockers,
-        from_mode: ho.from_mode,
-        generated_at: ho.generated_at,
-        tree_digest: ho.tree_digest,
-        references: refs,
-        ...(ho.verify_local ? { verify_local: ho.verify_local } : {}),
-      },
-      ...pendingVerifyView(ho),
-      handoff_stale: ho.tree_digest !== liveDigest,
-      handoff_references_blocked: blocked,
-      handoff_references_unmet: unmet.map((r) => ({ path: r.path, location: r.location, state: r.state })),
+      handoff: ho, handoff_admission: admission.status,
+      handoff_mismatched_keys: admission.mismatched_keys,
+      handoff_stale: admission.mismatched_keys.length > 0,
+      handoff_references_blocked: admission.unmet.length > 0,
+      handoff_references_unmet: admission.unmet,
+      ...pendingVerifyView(ho, admission.live_bindings),
     };
   } catch (err) {
-    return { handoff_error: `Malformed ${HANDOFF_REL}: ${String(err)}` };
+    return { handoff_admission: "BLOCKED", handoff_error: String(err), pending_owner_verify: true };
   }
 }
 
@@ -2136,6 +2327,7 @@ function cmdHandoff(args: string[]): number {
             status: "NO_HANDOFF",
             path: HANDOFF_REL,
             handoff_pending_local_verify: false,
+            pending_owner_verify: false,
             hint: 'Record one with `bun run scripts/lattice.ts handoff set --objective "..."`',
           },
           null,
@@ -2145,9 +2337,10 @@ function cmdHandoff(args: string[]): number {
       return 0;
     }
     try {
-      const ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
-      const stale = ho.tree_digest !== snap.treeDigest;
-      console.log(JSON.stringify({ ...ho, stale, live_tree_digest: snap.treeDigest, ...pendingVerifyView(ho) }, null, 2));
+      const ho = readHandoff();
+      const admission = handoffAdmission(ho, liveHandoffBindings());
+      console.log(JSON.stringify({ ...ho, stale: admission.mismatched_keys.length > 0, live_tree_digest: snap.treeDigest,
+        admission_status: admission.status, mismatched_keys: admission.mismatched_keys, ...pendingVerifyView(ho, admission.live_bindings) }, null, 2));
       return 0;
     } catch (err) {
       console.error(JSON.stringify({ status: "MALFORMED", path: HANDOFF_REL, error: String(err) }));
@@ -2156,6 +2349,16 @@ function cmdHandoff(args: string[]): number {
   }
 
   if (action === "set") {
+    const valueFlags = new Set(["--objective", "--summary", "--done", "--next", "--blockers", "--ref", "--ext-ref", "--from", "--author", "--dead-end", "--assumption", "--confirmed-assumption", "--next-file", "--do-not-touch", "--verify-reason", "--verify-script", "--verify-script-sha256", "--verify-cmd", "--verify-expect", "--verify-cleanup"]);
+    for (let i = 1; i < args.length; i++) {
+      const flag = args[i];
+      if (flag === "--fresh" || flag === "--cross-mode") continue;
+      if (!valueFlags.has(flag) || !handoffText(args[i + 1]) || args[i + 1].startsWith("--")) {
+        console.error(JSON.stringify({ error: "Invalid or missing handoff flag value: " + flag }));
+        return 1;
+      }
+      i++;
+    }
     const objective = getArg("--objective") ?? getArg("--summary");
     if (!objective) {
       console.error(
@@ -2213,10 +2416,14 @@ function cmdHandoff(args: string[]): number {
       }
 
       if (script) {
-        const absScript = join(ROOT, script);
+        if (isAbsolute(script) || script.includes("..")) {
+          console.error(JSON.stringify({ error: "Invalid relative verification script path." }));
+          return 1;
+        }
         if (!scriptSha) {
-          if (existsSync(absScript) && statSync(absScript).isFile()) {
-            scriptSha = sha256(readFileSync(absScript));
+          const digest = repoRefHash(script);
+          if (digest) {
+            scriptSha = digest;
           } else {
             console.error(
               JSON.stringify({
@@ -2238,76 +2445,86 @@ function cmdHandoff(args: string[]): number {
       };
     }
 
-    const references: HandoffReference[] = [
-      ...getAll("--ref").map((r) => parseReference(r, "repo")),
-      ...getAll("--ext-ref").map((r) => parseReference(r, "external")),
-    ];
-    const snap = getGitSnapshot();
-    let proof: Handoff["proof"] = null;
-    if (existsSync(BLACKBOARD_PATH)) {
-      try {
-        const bb = JSON.parse(readFileSync(BLACKBOARD_PATH, "utf8")) as Blackboard;
-        proof = { status: bb.status, tree_digest: bb.tree_digest, current: bb.tree_digest === snap.treeDigest };
-      } catch (err) {
-        proof = { status: `UNREADABLE_BLACKBOARD:${String(err)}`, tree_digest: "", current: false };
+    try {
+      const bindings = liveHandoffBindings();
+      if (args.includes("--cross-mode") && bindings.dirty) throw new Error("CROSS_MODE_DIRTY: commit and push relevant changes before relaying.");
+      const references = [
+        ...getAll("--ref").map((r) => parseReference(r, "repo")),
+        ...getAll("--ext-ref").map((r) => parseReference(r, "external")),
+      ];
+      const dead_ends = getAll("--dead-end").map((raw) => {
+        const parts = raw.split("::").map((p) => p.trim());
+        if (parts.length !== 3 || !parts.every(handoffText)) throw new Error("--dead-end requires approach :: failure_signature :: why_rejected.");
+        return { approach: parts[0], failure_signature: parts[1], why_rejected: parts[2] };
+      });
+      let proof: Handoff["proof"] = { status: "UNVERIFIED", tree_digest: null, current: false, failing_lemmas: [], proven_lemmas: [] };
+      if (existsSync(BLACKBOARD_PATH)) {
+        try {
+          const bb = JSON.parse(readFileSync(BLACKBOARD_PATH, "utf8")) as Blackboard;
+          if (["PASS", "FAIL", "UNSAT_CONFLICT"].includes(bb.status) && hashValue(bb.tree_digest)) {
+            proof = { status: bb.status, tree_digest: bb.tree_digest, current: bb.tree_digest === bindings.tree_digest,
+              proven_lemmas: textList(bb.proven_lemmas) ? bb.proven_lemmas : [],
+              failing_lemmas: bb.status === "PASS" ? [] : [...new Set((bb.active_counterexamples ?? [])
+                .filter((d) => d.severity === "error").flatMap((d) => [d.rule, d.code]).filter(handoffText))] };
+          }
+        } catch (err) {
+          console.error(JSON.stringify({ warning: "UNREADABLE_BLACKBOARD", detail: String(err) }));
+        }
       }
+      let parent: string | null = null;
+      if (!args.includes("--fresh") && existsSync(HANDOFF_PATH)) {
+        // Invalid/legacy handoffs must not be silently discarded.
+        parent = readHandoff().handoff_id;
+      }
+      const now = new Date().toISOString();
+      const handoff: Handoff = {
+        schema_version: "2.0",
+        handoff_id: "ho-" + now.slice(0, 10).replace(/-/g, "") + "-" + randomBytes(3).toString("hex"),
+        parent_handoff_id: parent,
+        generated_at: now, from_mode: getArg("--from"), author: getArg("--author"),
+        bindings, objective,
+        done: getAll("--done"), next: getAll("--next"), blockers: getAll("--blockers"),
+        dead_ends,
+        assumptions: [
+          ...getAll("--assumption").map((text) => ({ text, status: "provisional_unconfirmed" as const })),
+          ...getAll("--confirmed-assumption").map((text) => ({ text, status: "confirmed_by_owner" as const })),
+        ],
+        scope_fence: { touched_files: touchedHandoffFiles(), next_files: getAll("--next-file"), do_not_touch: getAll("--do-not-touch") },
+        references, proof, open_drift_flags: readDriftEntries(ROOT).length, verify_local: verifyLocal ?? null,
+      };
+      validateHandoff(handoff);
+      const payload = JSON.stringify(handoff, null, 2) + "\n";
+      if (Buffer.byteLength(payload) > MAX_HANDOFF_BYTES) throw new Error("Handoff exceeds 1 MiB.");
+      writeFileSync(HANDOFF_PATH, payload);
+      // Even identical tree digests must not carry acknowledgments to a new baton.
+      if (existsSync(HANDOFF_ACK_PATH)) rmSync(HANDOFF_ACK_PATH);
+      console.log(JSON.stringify({
+        status: "HANDOFF_WRITTEN", path: HANDOFF_REL, handoff_id: handoff.handoff_id,
+        parent_handoff_id: parent, git_head: bindings.git_head, tree_digest: bindings.tree_digest,
+        reference_count: references.length, ...pendingVerifyView(handoff, bindings),
+        ...(bindings.dirty ? { warning: "DIRTY_HANDOFF: same-machine WIP only; commit/push and reserialize before cross-mode transport." } : {}),
+        hint: "Commit and push handoff.json on the active branch; never merge a live baton to main.",
+      }));
+      return 0;
+    } catch (err) {
+      console.error(JSON.stringify({ status: "HANDOFF_REJECTED", error: String(err) }));
+      return 1;
     }
-
-    const handoff: Handoff = {
-      schema_version: "1.0",
-      generated_at: new Date().toISOString(),
-      from_mode: getArg("--from"),
-      author: getArg("--author"),
-      git_head: snap.head,
-      tree_digest: snap.treeDigest,
-      objective,
-      done: getAll("--done"),
-      next: getAll("--next"),
-      blockers: getAll("--blockers"),
-      references,
-      proof,
-      open_drift_flags: readDriftEntries(ROOT).length,
-      ...(verifyLocal ? { verify_local: verifyLocal } : {}),
-    };
-    writeFileSync(HANDOFF_PATH, JSON.stringify(handoff, null, 2) + "\n");
-    console.log(
-      JSON.stringify({
-        status: "HANDOFF_WRITTEN",
-        path: HANDOFF_REL,
-        git_head: handoff.git_head,
-        tree_digest: handoff.tree_digest,
-        reference_count: references.length,
-        ...pendingVerifyView(handoff),
-        hint: "Commit and push handoff.json so other sessions and Mode B web agents can read it.",
-      })
-    );
-    return 0;
   }
 
   if (action === "check") {
     if (!existsSync(HANDOFF_PATH)) {
-      console.log(JSON.stringify({ status: "NO_HANDOFF", path: HANDOFF_REL }, null, 2));
+      console.log(JSON.stringify({ status: "NO_HANDOFF", path: HANDOFF_REL, pending_owner_verify: false }, null, 2));
       return 0;
     }
-    let ho: Handoff;
     try {
-      ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+      const admission = handoffAdmission(readHandoff(), liveHandoffBindings());
+      console.log(JSON.stringify(admission, null, 2));
+      return admission.status === "READY" ? 0 : 3;
     } catch (err) {
-      console.error(JSON.stringify({ status: "MALFORMED", path: HANDOFF_REL, error: String(err) }));
-      return 1;
+      console.log(JSON.stringify({ status: "BLOCKED", path: HANDOFF_REL, error: String(err), pending_owner_verify: true }, null, 2));
+      return 3;
     }
-    const { evaluated, unmet, blocked } = evaluateReferences(ho.references ?? [], loadExternalAcks(ho.tree_digest));
-    const out = {
-      status: blocked ? "BLOCKED" : "READY",
-      objective: ho.objective,
-      references: evaluated,
-      unmet,
-      next: blocked
-        ? 'HALT. Obtain the unmet references (ask the owner), then: in-repo files must exist on disk; for external refs run `handoff ack --have "<locator>"`. Re-run `handoff check` until READY.'
-        : "All references satisfied. You may proceed with the handoff's `next` items.",
-    };
-    console.log(JSON.stringify(out, null, 2));
-    return blocked ? 3 : 0;
   }
 
   if (action === "ack") {
@@ -2317,7 +2534,12 @@ function cmdHandoff(args: string[]): number {
     }
     let ho: Handoff;
     try {
-      ho = JSON.parse(readFileSync(HANDOFF_PATH, "utf8")) as Handoff;
+      ho = readHandoff();
+      const admission = handoffAdmission(ho, liveHandoffBindings());
+      if (admission.mismatched_keys.length) {
+        console.error(JSON.stringify(admission));
+        return 3;
+      }
     } catch (err) {
       console.error(JSON.stringify({ status: "MALFORMED", path: HANDOFF_REL, error: String(err) }));
       return 1;
@@ -2333,13 +2555,13 @@ function cmdHandoff(args: string[]): number {
       console.error(JSON.stringify({ status: "UNKNOWN_EXTERNAL_REF", unknown, known_external_refs: externals }));
       return 1;
     }
-    const prior = loadExternalAcks(ho.tree_digest);
+    const prior = loadExternalAcks(ho);
     for (const w of wanted) prior.add(w);
     mkdirSync(LATTICE_DIR, { recursive: true });
     writeFileSync(
       HANDOFF_ACK_PATH,
       JSON.stringify(
-        { handoff_tree_digest: ho.tree_digest, acknowledged: [...prior].sort(), at: new Date().toISOString() },
+        { handoff_id: ho.handoff_id, handoff_tree_digest: ho.bindings.tree_digest, acknowledged: [...prior].sort(), at: new Date().toISOString() },
         null,
         2
       ) + "\n"
@@ -2414,6 +2636,7 @@ function main(): number {
       base,
       strictLocks: rest.includes("--strict-locks"),
       allowLocked: rest.includes("--allow-locked"),
+      forbidHandoff: rest.includes("--forbid-handoff"),
     });
   }
   if (cmd === "horizon") return cmdHorizon(rest);
@@ -2432,11 +2655,11 @@ function main(): number {
         "init --name <Project> [--owner <Handle>] [--layers a,b,c]",
         "compile",
         "resolve <path>",
-        "verify [--json] [--fast] [--base <ref>] [--strict-locks] [--allow-locked]",
+        "verify [--json] [--fast] [--base <ref>] [--strict-locks] [--allow-locked] [--forbid-handoff]",
         "status",
         "horizon <show|check|crystallize <CAP-ID> --done ...|reconcile|pivot --reason ...>",
         "host-verify (--branch <b> --sha <sha> --script <p> --sha256 <hex> | --from-branch <b> | --local --script <p>) [--stream] [--json] [--no-copy] [--dry-run]",
-        'handoff <set --objective "..." [--ref ...] [--ext-ref ...] [--verify-reason ... (--verify-script ... | --verify-cmd ...) --verify-expect ...] | show | check | ack | clear>',
+        'handoff <set --objective "..." [--cross-mode] [--fresh] [--dead-end ...] [--assumption ...] [--confirmed-assumption ...] [--next-file ...] [--do-not-touch ...] [--ref ...] [--ext-ref ...] [--verify-reason ... (--verify-script ... | --verify-cmd ...) --verify-expect ...] | show | check | ack | clear>',
         "twin [--engine codex|claude] [--base main] [--dry-run]",
         "sweep [--engine claude|codex] [--dry-run]",
         "flag --type <conflict|stale|realization> --summary <text> [--github]",

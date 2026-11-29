@@ -51,7 +51,7 @@ scivp_step mandatory "syntax_self_script" "bash -n tools/verify-lattice-self.sh"
 scivp_confirm \
   "Run Lattice compile, Horizon check, verifier (--allow-locked), and scratch handoff CLI tests." \
   "No package installs, no sudo, no git push/merge, active checkout & existing handoff preserved." \
-  "10 checks across Preflight, Proof & Horizon, Handoff SCIVP Contract"
+  "Preflight, Proof & Horizon, Handoff SCIVP Contract, and isolated Zero-Drift v2 regression checks"
 
 # Phase 2: Proof & Adaptive Horizon
 scivp_phase "Phase 2 · Proof Loop & Adaptive Horizon"
@@ -87,6 +87,10 @@ scivp_step mandatory "handoff_script_auto_hash" "handoff set --verify-script aut
 scivp_step mandatory "handoff_invalid_flags" "incomplete --verify-* flags rejected (exit 1)" check_handoff_invalid_rejected
 scivp_step mandatory "handoff_display_only" "handoff show surfaces DISPLAY ONLY notice" check_handoff_show_notice
 scivp_step mandatory "handoff_clear" "clear scratch handoff.json cleanly" check_handoff_clear
+
+# Phase 4: Zero-Drift v2 admission and transport regression suite (isolated scratch worktrees)
+source "${REPO_ROOT}/tools/verify-handoff-v2.sh"
+handoff_v2_suite
 
 # Explicit Out-of-Scope Classification
 scivp_phase "Out of Scope / Unverified"
