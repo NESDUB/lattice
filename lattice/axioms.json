@@ -6,15 +6,27 @@
     "explicit_owner_directive",
     "lattice/axioms.json",
     "lattice/decisions.json",
+    "lattice/frontier.json",
     "executable_contracts_and_laws",
     "active_task_scope"
   ],
-  "intent": [
-    "Replace with 1-3 concise, owner-locked statements defining what this project is and what must remain true."
+  "concept": "Replace with one unchanging sentence defining what this project is.",
+  "pillars": [
+    {
+      "id": "PIL-1",
+      "name": "Deterministic Verified Core",
+      "done_when": "Core domain contracts and mutations execute headlessly through typed actions with deterministic automated laws passing."
+    },
+    {
+      "id": "PIL-2",
+      "name": "Safe Evolvable Architecture",
+      "done_when": "Dependencies flow strictly forward along layer_order and provisional seams remain isolated behind typed contracts."
+    }
   ],
   "non_goals": [
     "Do not introduce hidden global singletons, implicit auto-registration, or untyped escape hatches.",
-    "Do not weaken existing tests, suppress type errors with 'any' or '@ts-ignore', or swallow exceptions silently."
+    "Do not weaken existing tests, suppress type errors with 'any' or '@ts-ignore', or swallow exceptions silently.",
+    "Do not write premature architecture, schemas, or file blueprints for uncommitted capabilities on the horizon map."
   ],
   "layer_order": [
     "schema",
@@ -28,7 +40,8 @@
   ],
   "halt_triggers": [
     "Any UNSAT_CONFLICT reported by `scripts/lattice.ts resolve` or `compile`.",
-    "Any ambiguity affecting product intent, security boundaries, or public contracts.",
-    "Any task requiring edits to locked files (governance, harness, existing test assertions, or new dependencies)."
+    "Any Horizon violation (fog-of-war breach, >1 active capability, or ungrounded dependency).",
+    "Any ambiguity affecting product concept, pillars, security boundaries, or public contracts.",
+    "Any task requiring edits to locked files (governance, horizon files, harness, existing test assertions, or new dependencies)."
   ]
 }

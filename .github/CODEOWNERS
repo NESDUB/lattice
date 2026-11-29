@@ -1,15 +1,16 @@
 # Guardrail ownership (enforced automatically on public repos or GitHub Pro;
 # on Free private repos, .github/workflows/verify.yml --strict-locks enforces these locks on every PR).
 
-# 1. Agent Bootstrap & Owner Axioms
+# 1. Agent Bootstrap, North Star, Decisions & Adaptive Horizon
 /AGENTS.md               @NESDUB
 /CLAUDE.md               @NESDUB
 /GEMINI.md               @NESDUB
 /.claude/                @NESDUB
 /lattice/                @NESDUB
 
-# 2. Harness & CI Trust Wall
+# 2. Harness, Trusted SCIVP UI & CI Trust Wall
 /scripts/lattice.ts      @NESDUB
+/scripts/scivp-ui.sh     @NESDUB
 /.github/                @NESDUB
 
 # 3. Verification Oracles & Supply Chain (Slopsquatting Defense)
