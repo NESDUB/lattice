@@ -73,10 +73,138 @@ When host execution is required (GUI, host OS scripts, hardware, local auth):
   ```
   `host-verify` fetches the ref, checks commit parity and script SHA-256, prompts `[y] Run [v] View full script [N] Abort` **before** executing a single line of untrusted PR code, and runs inside a temporary detached `git worktree`.
 
-## Session Handoff (`handoff.json`)
+## Session Handoff (`handoff.json`) — Zero-Drift v2.0
 
-- Outgoing: `bun run scripts/lattice.ts handoff set --objective "..." [--ref "path :: why"] [--ext-ref "locator :: why"] [--verify-reason "..." --verify-script "tools/verify-*.sh" --verify-expect "..."] --from A`, then commit & push `handoff.json`.
-- Incoming: `bun run scripts/lattice.ts handoff check` (must be `READY` before working; confirm external refs with `handoff ack --have "<locator>"`). `verify_local` is strictly display-only.
+### Lifecycle: 18 rules across five phases
+
+| Rule | Required behavior |
+| --- | --- |
+| R1 Subordinate authority | Handoff can narrow scope only; axioms, decisions, active rules and frontier prevail. |
+| R2 Verified state | Structured facts, pointers, falsifiable acceptance; no transcripts or narrative reasoning. Text fields ≤4096 characters, arrays ≤256 entries, whole payload ≤1 MiB. |
+| R3 Display-only | Never auto-execute `verify_local` commands/scripts/cleanup. Owner runs trusted `host-verify`. |
+| R4 No orphan state | Commit and push all relevant changes before cross-mode relay. `--cross-mode` rejects dirty state; local WIP may be marked dirty with warning. |
+| R5 Bindings | Actual branch/HEAD, digest and dirty bit, SHA-256 of axioms and decisions, frontier capability ID and SHA-256 (null if absent). |
+| R6 Dead ends | Record every rejected approach, failure signature and reason; empty only when none. |
+| R7 Assumptions | Tag as provisional or owner-confirmed; include blast radius in the text. Never harden guesses. |
+| R8 References | Hash actual repo files, not names; supply external locator with version/date and reason. |
+| R9 Scope fence | Capture live diff paths, planned next paths, forbidden globs; respect load-bearing vs provisional seams in bound frontier. |
+| R10 Proof | Record exact Blackboard status, digest, freshness and failing rule/code IDs; absent/unreadable = UNVERIFIED. Reproduce before edits. |
+| R11 Identity | New `ho-YYYYMMDD-xxxxxx` per baton; chain prior ID unless fresh; acks keyed to ID and digest. |
+| R12 Single writer | Use active feature branch, Mode B expected-SHA atomic ref update. Default verify warns on active baton; final `--forbid-handoff` fails. |
+| R13 Freshness/parity | Any mismatch of tree/dirty/branch or governance/frontier bindings is a hard stop; exact mismatched keys returned. Handoff-only commits are digest-neutral; actual HEAD is still reported. |
+| R14 Ref integrity | Repo file must exist and hash match; acknowledge external refs for current ID/digest only. |
+| R15 Host gate | Pending host evidence is surfaced; no completion or reliance on unverified host behavior without matching evidence or explicit owner direction. |
+| R16 Baseline | Run verifier (Mode A) or inspect exact commit CI proof (Mode B); compare to recorded proof and reproduce passing/failing lemmas, halt on divergence. |
+| R17 No reinterpretation | HALT_SPEC_GAP for load-bearing contradictions; log out-of-scope conflict/realization, never silently select a winner. |
+| R18 Closure/relay | Clear and commit baton removal before final PASS/merge, or serialize a fresh relay with updated live hashes, parent, dead ends and remaining work. |
+
+### Serialization and flags
+
+Run from the active branch after verifying the baseline:
+
+```bash
+bun run scripts/lattice.ts handoff set --cross-mode --from A \
+  --objective "Finish the current frontier" \
+  --done "Verified domain contract" --next "Wire the action" \
+  --dead-end "Approach X :: law failure :: reason rejected" \
+  --assumption "Provisional zoom limit; blast radius: viewport action" \
+  --next-file src/actions/viewport.ts --do-not-touch 'lattice/**' \
+  --ref 'src/schema/geometry.ts :: contract' \
+  --ext-ref 'spec-url#version :: reason and date'
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--objective` (alias `--summary`), `--from A\|B`, `--author` | Goal, agent mode and author. |
+| `--done`, `--next`, `--blockers` | Repeatable structured facts, next steps and blockers. |
+| `--cross-mode`, `--fresh` | Refuse dirty state; start independent chain (explicitly replace old/legacy handoff). |
+| `--dead-end 'approach :: failure_signature :: why_rejected'` | Repeatable rejected approaches. |
+| `--assumption`, `--confirmed-assumption` | Repeatable provisional or explicitly owner-confirmed text, including blast radius. |
+| `--next-file`, `--do-not-touch` | Repeatable planned paths and forbidden globs. `touched_files` is auto-derived from live diff including untracked files. |
+| `--ref 'path :: why'`, `--ext-ref 'locator :: why'` | Repeatable hashed repo file or versioned external reference. Missing/invalid repo file rejects set. |
+| `--verify-reason`, `--verify-script`, `--verify-script-sha256`, `--verify-cmd`, `--verify-expect`, `--verify-cleanup` | Existing display-only SCIVP bridge. Reason, entry point, at least one expectation required together; commands/expectations repeatable. |
+
+### Admission and completion
+
+- `handoff show` displays the baton, binding drift and pending owner verification; `status` surfaces the same admission state.
+- `handoff check`: `READY` (0) means binding/ref admission passed; `STALE_HANDOFF` (3) means state/branch drift; `GOVERNANCE_DRIFT` (3) means governance or frontier changed; `BLOCKED` (3) means unmet refs or invalid/legacy schema. Ref states: `present`, `MISSING`, `MODIFIED_REF`, `confirmed`, `EXTERNAL_MUST_CONFIRM`. Binding drift takes precedence but all ref states are still reported. `NO_HANDOFF` (0) means no baton, not READY.
+- `handoff ack --have '<locator>'` (repeatable; `--all` only if every external reference was actually inspected). Acks are local runtime state keyed to `handoff_id` and `bindings.tree_digest`; never carry them forward to a new baton.
+- `pending_owner_verify` and `verify_local_notice` are surfaced in check/show/status. A matching local host evidence report must be passed, commit/script/branch-bound, and have all mandatory checks passed; requests containing standalone commands remain pending. Evidence is not authority. In Mode B obtain owner evidence and do not infer a pass.
+- Before first edit, compare reproduced proof status and passing/failing lemmas to snapshot. A stale/unverified proof requires explicit reconciliation. For Mode B, fetch the exact branch commit, compare live SHA-256 hashes and tree digest (the clean digest is SHA-256 of `HEAD:<last non-handoff-only commit>\n`; walk single-parent commits changing only handoff.json), validate external refs in this session, inspect exact commit CI Blackboard, and halt if any check cannot be reproduced.
+- `handoff clear` removes baton and local acks; commit deletion and `verify --json --forbid-handoff` before owner merge. Default verify warns, not errors, on a live relay. Do not bypass strict locks; owner reviews locked migrations.
+
+### Schema v2.0
+
+```json
+{
+  "schema_version": "2.0",
+  "handoff_id": "ho-20261129-7f3a9c",
+  "parent_handoff_id": null,
+  "generated_at": "2026-11-29T14:51:00.000Z",
+  "from_mode": "A",
+  "author": "agent",
+  "bindings": {
+    "branch": "feat/example",
+    "git_head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tree_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "dirty": false,
+    "axioms_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "decisions_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "frontier_id": "CAP-1",
+    "frontier_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "objective": "Continue verified work",
+  "done": [],
+  "next": [],
+  "blockers": [],
+  "dead_ends": [
+    {
+      "approach": "Example",
+      "failure_signature": "Law failed",
+      "why_rejected": "Violates invariant"
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Provisional limit; blast radius: action",
+      "status": "provisional_unconfirmed"
+    }
+  ],
+  "scope_fence": {
+    "touched_files": [],
+    "next_files": [
+      "src/actions/viewport.ts"
+    ],
+    "do_not_touch": [
+      "lattice/**"
+    ]
+  },
+  "references": [
+    {
+      "path": "src/schema/geometry.ts",
+      "why": "Contract",
+      "location": "repo",
+      "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "path": "spec-url#v2",
+      "why": "Versioned external contract",
+      "location": "external"
+    }
+  ],
+  "proof": {
+    "status": "PASS",
+    "tree_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "current": true,
+    "failing_lemmas": [],
+    "proven_lemmas": ["bun:test-full"]
+  },
+  "open_drift_flags": 0,
+  "verify_local": null
+}
+```
+
+`verify_local` is null or `{ reason, commands?, script?, script_sha256?, expect, cleanup? }`. Proof may be PASS, FAIL, UNSAT_CONFLICT or UNVERIFIED (null digest if unavailable); `current` indicates digest equality, not success. CLI snapshots additionally record `proven_lemmas` for baseline comparison. Missing frontier has null ID/hash. Example hashes above are illustrative, never executable proof.
 
 ## Bootstrapping & Adopting
 
