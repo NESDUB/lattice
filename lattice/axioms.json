@@ -42,7 +42,7 @@
   "halt_triggers": [
     "Any UNSAT_CONFLICT reported by `scripts/lattice.ts resolve` or `compile`.",
     "Any Horizon violation (fog-of-war breach, >1 active capability, or ungrounded dependency).",
-    "Any ambiguity affecting product concept, pillars, security boundaries, or public contracts.",
-    "Any task requiring edits to locked files (governance, horizon files, harness, existing test assertions, or new dependencies)."
+    "Any high-blast-radius ambiguity: product concept, pillars, non-goals, security or user data, public contracts, load-bearing seams, or irreversible/outward-facing actions. Low-radius gaps proceed on a stated ASSUMED default.",
+    "Any task requiring edits to locked files (governance, horizon files, harness, or existing test assertions). Concept changes with a concept_history entry and dependency changes are not locked-file edits."
   ]
 }
