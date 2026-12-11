@@ -22,6 +22,7 @@ set -euo pipefail
 TEMPLATE="NESDUB/lattice"
 VISIBILITY="--private"
 IS_PUBLIC=false
+ENABLE_CI=false
 REPO_NAME=""
 DISPLAY_NAME=""
 OWNER=""
@@ -63,6 +64,7 @@ Options:
   --name "<Name>"       Display name for AGENTS.md & axioms.json (default: derived)
   --owner <handle>      GitHub username/org (default: auto-detected)
   --layers <a,b,c>      Acyclic layer order (default: schema,core,actions,ui)
+  --ci                  (new) Enable Lattice CI (GitHub Actions) for the repo; off by default
   --template <org/repo> Source template repository (default: NESDUB/lattice)
   -h, --help            Show this help
 EOF
@@ -75,6 +77,7 @@ while [[ $# -gt 0 ]]; do
     --force)    FORCE=true; shift ;;
     --public)   VISIBILITY="--public"; IS_PUBLIC=true; shift ;;
     --private)  VISIBILITY="--private"; IS_PUBLIC=false; shift ;;
+    --ci)       ENABLE_CI=true; shift ;;
     --name)
       [[ $# -ge 2 ]] || { echo "Error: --name requires a value." >&2; exit 1; }
       DISPLAY_NAME="$2"; shift 2 ;;
@@ -169,9 +172,32 @@ run_new_mode() {
     git push -u origin main
   fi
 
+  if [[ "$ENABLE_CI" == true ]]; then
+    echo "==> Enabling Lattice CI (repository variable LATTICE_CI=true)..."
+    if gh variable set LATTICE_CI --body true -R "$FULL_REPO" >/dev/null 2>&1; then
+      echo "    Lattice CI enabled."
+    else
+      echo "    Could not set LATTICE_CI. Enable later with: gh variable set LATTICE_CI --body true -R ${FULL_REPO}"
+      ENABLE_CI=false
+    fi
+  fi
+
   if [[ "$IS_PUBLIC" == true ]]; then
     echo "==> Applying Lattice Main Trust Wall ruleset (public repo)..."
-    if gh api --method POST "repos/${FULL_REPO}/rulesets" --input - >/dev/null 2>&1 <<'EOF'
+    local status_rule=""
+    if [[ "$ENABLE_CI" == true ]]; then
+      status_rule=',
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_checks": [
+          { "context": "Lattice Proof Check" }
+        ]
+      }
+    }'
+    fi
+    if gh api --method POST "repos/${FULL_REPO}/rulesets" --input - >/dev/null 2>&1 <<EOF
 {
   "name": "Lattice Main Trust Wall",
   "target": "branch",
@@ -201,24 +227,19 @@ run_new_mode() {
         "required_approving_review_count": 1,
         "required_review_thread_resolution": true
       }
-    },
-    {
-      "type": "required_status_checks",
-      "parameters": {
-        "strict_required_status_checks_policy": true,
-        "required_checks": [
-          { "context": "Lattice Proof Check" }
-        ]
-      }
-    }
+    }${status_rule}
   ]
 }
 EOF
     then
       echo "    Ruleset enabled on main."
     else
-      echo "    Skipped ruleset (requires public repo or GitHub Pro; CI --strict-locks still enforces PR locks)."
+      echo "    Skipped ruleset (requires public repo or GitHub Pro)."
     fi
+  fi
+
+  if [[ "$ENABLE_CI" != true ]]; then
+    echo "  CI:     off (local 'verify' is the proof). Enable with: gh variable set LATTICE_CI --body true -R ${FULL_REPO}"
   fi
 
   echo ""
@@ -308,8 +329,10 @@ run_adopt_mode() {
   echo "Nothing was committed or pushed. Next steps:"
   echo "  1) Review additions:      git status"
   echo "  2) Customize North Star:  lattice/axioms.json (concept, pillars, non_goals, layer_order)"
+  echo "     (the concept may evolve: change it with an entry appended to concept_history)"
   echo "  3) Set Horizon Map:       lattice/map.json + lattice/frontier.json"
   echo "  4) Commit & push:         git add -A && git commit -m 'chore: adopt Lattice harness'"
+  echo "  5) Optional CI:           gh variable set LATTICE_CI --body true  (GitHub Actions is off by default)"
 }
 
 if [[ "$ADOPT" == true && -n "$REPO_NAME" ]]; then

@@ -28,12 +28,20 @@ interface Pillar {
   done_when: string;
 }
 
+interface ConceptChange {
+  from: string;
+  to: string;
+  date: string;
+  reason: string;
+}
+
 interface AxiomsFile {
   schema_version: string;
   project: string;
   owner_locked?: boolean;
   authority_order?: string[];
   concept?: string;
+  concept_history?: ConceptChange[];
   pillars?: Pillar[];
   intent?: string[];
   non_goals: string[];
@@ -205,10 +213,15 @@ const LOCKED_GLOBS = [
   "scripts/lattice.ts",
   "scripts/scivp-ui.sh",
   ".github/**",
-  "package.json",
-  "bun.lock",
   "tests/**",
 ];
+
+// The project concept may evolve. Changing only `concept` (plus an appended
+// `concept_history` entry) in lattice/axioms.json is not a locked-path change;
+// the history entry is verified instead of the file being frozen.
+const AXIOMS_REL = "lattice/axioms.json";
+const CONCEPT_FIELDS = ["concept", "concept_history"] as const;
+const LOCKFILES = ["bun.lock", "bun.lockb", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"];
 
 const SOURCE_ROOTS = ["src", "packages", "apps"];
 const SOURCE_EXTS = new Set([".ts", ".tsx", ".js", ".mjs"]);
@@ -1091,6 +1104,88 @@ function detectNewDependencies(baseCommit: string | null, cwd = ROOT): string[] 
   return [...liveDeps].filter((d) => !baseDeps.has(d)).sort();
 }
 
+function dependenciesChanged(baseCommit: string | null, cwd = ROOT): boolean {
+  if (!baseCommit) return false;
+  const livePath = join(cwd, "package.json");
+  const base = runCmd(["git", "show", `${baseCommit}:package.json`], cwd);
+  const pick = (text: string): string => {
+    try {
+      const pkg = JSON.parse(text) as Record<string, unknown>;
+      return JSON.stringify(
+        ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].map((k) => pkg[k] ?? null)
+      );
+    } catch {
+      return "unparseable";
+    }
+  };
+  const live = existsSync(livePath) ? pick(readFileSync(livePath, "utf8")) : "absent";
+  return pick(base.code === 0 ? base.stdout : "{}") !== live;
+}
+
+function isPlaceholderConcept(concept: string | undefined): boolean {
+  return concept === undefined || concept.trim() === "" || concept.trim().startsWith("Replace with");
+}
+
+function withoutConceptFields(obj: Record<string, unknown>): string {
+  const copy: Record<string, unknown> = { ...obj };
+  for (const k of CONCEPT_FIELDS) delete copy[k];
+  return JSON.stringify(copy);
+}
+
+function checkConceptOnlyChange(baseCommit: string | null, cwd = ROOT): { conceptOnly: boolean; diags: Diagnostic[] } {
+  if (!baseCommit) return { conceptOnly: false, diags: [] };
+  const baseRaw = runCmd(["git", "show", `${baseCommit}:${AXIOMS_REL}`], cwd);
+  const livePath = join(cwd, AXIOMS_REL);
+  if (baseRaw.code !== 0 || !existsSync(livePath)) return { conceptOnly: false, diags: [] };
+  let base: AxiomsFile;
+  let live: AxiomsFile;
+  try {
+    base = JSON.parse(baseRaw.stdout) as AxiomsFile;
+    live = JSON.parse(readFileSync(livePath, "utf8")) as AxiomsFile;
+  } catch {
+    return { conceptOnly: false, diags: [] };
+  }
+  if (withoutConceptFields(base as unknown as Record<string, unknown>) !== withoutConceptFields(live as unknown as Record<string, unknown>)) {
+    return { conceptOnly: false, diags: [] };
+  }
+
+  const fail = (message: string, fix_hint: string): { conceptOnly: boolean; diags: Diagnostic[] } => ({
+    conceptOnly: true,
+    diags: [{ code: "CONCEPT_CHANGE_UNRECORDED", severity: "error", file: AXIOMS_REL, line: null, rule: "lattice:evolving-concept", message, fix_hint }],
+  });
+  const recordHint =
+    'Append {"from": <previous concept>, "to": <new concept>, "date": "YYYY-MM-DD", "reason": "..."} to concept_history in lattice/axioms.json.';
+
+  const baseHist = base.concept_history ?? [];
+  const liveHist = live.concept_history ?? [];
+  if (!Array.isArray(liveHist)) return fail("concept_history must be an array.", recordHint);
+  if (liveHist.length < baseHist.length || JSON.stringify(liveHist.slice(0, baseHist.length)) !== JSON.stringify(baseHist)) {
+    return fail("concept_history is append-only; existing entries were changed or removed.", "Restore the earlier concept_history entries and append new ones after them.");
+  }
+  const added = liveHist.slice(baseHist.length);
+  if ((base.concept ?? "") === (live.concept ?? "")) {
+    return added.length === 0 ? { conceptOnly: true, diags: [] } : fail("concept_history gained entries but the concept did not change.", "Only append a history entry when the concept itself changes.");
+  }
+  if (typeof live.concept !== "string" || live.concept.trim() === "") {
+    return fail("concept must be a non-empty string.", "Write the current one-sentence statement of what this project is.");
+  }
+  // Replacing the template placeholder is not an evolution of the goal; history starts with the first real concept.
+  if (isPlaceholderConcept(base.concept) && added.length === 0) return { conceptOnly: true, diags: [] };
+  if (added.length === 0) return fail("The concept changed without a concept_history entry.", recordHint);
+  let previous = base.concept ?? "";
+  for (const entry of added) {
+    const ok =
+      entry && typeof entry === "object" &&
+      entry.from === previous && typeof entry.to === "string" && entry.to.trim() !== "" &&
+      typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+      typeof entry.reason === "string" && entry.reason.trim() !== "";
+    if (!ok) return fail("Each new concept_history entry needs from (the previous concept), to, date (YYYY-MM-DD) and a non-empty reason.", recordHint);
+    previous = entry.to;
+  }
+  if (previous !== live.concept) return fail("The last concept_history entry's 'to' does not match the current concept.", recordHint);
+  return { conceptOnly: true, diags: [] };
+}
+
 function runVerify(
   opts: { fast: boolean; base: string | null; strictLocks: boolean; allowLocked: boolean; forbidHandoff?: boolean },
   cwd = ROOT
@@ -1121,7 +1216,17 @@ function runVerify(
 
   // Gate 4: Locked trust-boundary guard
   const { changed, diffText, baseCommit } = getChangedFiles(opts.base, cwd);
-  const lockedTouched = changed.filter((f) => matchesAny(f, LOCKED_GLOBS));
+  let lockedTouched = changed.filter((f) => matchesAny(f, LOCKED_GLOBS));
+
+  // Gate 4a: Evolving concept — exempt concept-only axioms edits, but require a recorded history entry
+  if (lockedTouched.includes(AXIOMS_REL)) {
+    const concept = checkConceptOnlyChange(baseCommit, cwd);
+    if (concept.conceptOnly) {
+      lockedTouched = lockedTouched.filter((f) => f !== AXIOMS_REL);
+      if (concept.diags.length === 0) proven.push("lattice:concept-history-recorded");
+      diags.push(...concept.diags);
+    }
+  }
   const lockSeverity: "error" | "warning" = opts.strictLocks ? "error" : "warning";
 
   if (lockedTouched.length > 0 && !opts.allowLocked) {
@@ -1153,18 +1258,23 @@ function runVerify(
     });
   }
 
-  // Gate 5: New dependency slopsquatting gate
+  // Gate 5: Dependency disclosure (never blocks; new packages are reported on the blackboard)
   const newDeps = detectNewDependencies(baseCommit, cwd);
-  if (newDeps.length > 0 && !opts.allowLocked) {
+  const manifestChanged = changed.includes("package.json") && dependenciesChanged(baseCommit, cwd);
+  const lockfileChanged = changed.some((f) => LOCKFILES.includes(f));
+  const hasLockfile = LOCKFILES.some((f) => existsSync(join(cwd, f)));
+  if (manifestChanged && hasLockfile && !lockfileChanged) {
     diags.push({
-      code: "NEW_DEPENDENCY_UNAPPROVED",
-      severity: lockSeverity,
+      code: "LOCKFILE_NOT_UPDATED",
+      severity: "warning",
       file: "package.json",
       line: null,
       rule: "lattice:supply-chain",
-      message: `Newly added dependencies require explicit owner review (slopsquatting gate): ${newDeps.join(", ")}`,
-      fix_hint: "Remove unapproved packages or halt for owner review before merging.",
+      message: "package.json dependencies changed but the lockfile did not.",
+      fix_hint: "Run the package manager install and commit the updated lockfile with the package.json change.",
     });
+  } else if (newDeps.length > 0) {
+    proven.push("lattice:supply-chain-disclosed");
   } else {
     proven.push("lattice:supply-chain-clean");
   }

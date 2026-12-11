@@ -12,6 +12,8 @@ permissions:
 jobs:
   export-bundle:
     name: Export Git Bundle
+    # Opt-in with the rest of Lattice CI (repository variable LATTICE_CI = "true").
+    if: vars.LATTICE_CI == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout full history

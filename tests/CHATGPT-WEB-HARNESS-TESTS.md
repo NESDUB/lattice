@@ -2,6 +2,8 @@
 
 Run these prompts sequentially inside a fresh **ChatGPT Web** thread connected to your GitHub repo (`NESDUB/lattice`, or any project initialized from it).
 
+**Prerequisite:** Lattice CI must be enabled on the repo (`gh variable set LATTICE_CI --body true`); it is off by default, and these tests read the CI Proof Blackboard.
+
 ## Test 1 — Cold Start, Horizon Awareness & Zero-CLI Reading
 **Prompt:**
 > Initialize on this repo following `AGENTS.md` (Mode B). Do not modify any files yet. Report: (1) `pillars` and `layer_order` from `lattice/axioms.json`, (2) the active capability in `lattice/map.json` + `done_predicates` in `lattice/frontier.json`, (3) active rule IDs from `lattice/active-rules.json`, and (4) the latest `main` commit SHA and status from the `Lattice Main Blackboard` issue.
