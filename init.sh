@@ -6,13 +6,12 @@
 #
 #   NEW REPO (default when a <repo-name> is given):
 #     Creates a new GitHub repository from the public NESDUB/lattice template,
-#     stamps project metadata, verifies the initial tree, pushes to main
-#     (activating the GitHub Proof Blackboard), and optionally applies the main
-#     Branch Ruleset on public repos. Requires: gh, bun, git.
+#     stamps project metadata, compiles rules, pushes to main, and optionally
+#     applies the main Branch Ruleset on public repos. Requires: gh, bun, git.
 #
 #   ADOPT (--adopt, or no <repo-name> while inside an existing git repo):
 #     Pulls the unified Lattice harness files into your EXISTING repo in-place,
-#     stamps metadata, compiles rules, and verifies. Never creates a GitHub
+#     stamps metadata, and compiles rules. Never creates a GitHub
 #     repo, never commits or pushes, and never touches your src/, tests/,
 #     README.md, package.json, or bun.lock. Requires: git, bun, curl.
 # ==============================================================================
@@ -22,7 +21,6 @@ set -euo pipefail
 TEMPLATE="NESDUB/lattice"
 VISIBILITY="--private"
 IS_PUBLIC=false
-ENABLE_CI=false
 REPO_NAME=""
 DISPLAY_NAME=""
 OWNER=""
@@ -41,9 +39,7 @@ HARNESS_FILES=(
   "lattice/map.json"
   "lattice/frontier.json"
   "scripts/lattice.ts"
-  "scripts/scivp-ui.sh"
   ".github/CODEOWNERS"
-  ".github/workflows/verify.yml"
   ".github/workflows/export-bundle.yml"
 )
 
@@ -64,7 +60,6 @@ Options:
   --name "<Name>"       Display name for AGENTS.md & axioms.json (default: derived)
   --owner <handle>      GitHub username/org (default: auto-detected)
   --layers <a,b,c>      Acyclic layer order (default: schema,core,actions,ui)
-  --ci                  (new) Enable Lattice CI (GitHub Actions) for the repo; off by default
   --template <org/repo> Source template repository (default: NESDUB/lattice)
   -h, --help            Show this help
 EOF
@@ -77,7 +72,6 @@ while [[ $# -gt 0 ]]; do
     --force)    FORCE=true; shift ;;
     --public)   VISIBILITY="--public"; IS_PUBLIC=true; shift ;;
     --private)  VISIBILITY="--private"; IS_PUBLIC=false; shift ;;
-    --ci)       ENABLE_CI=true; shift ;;
     --name)
       [[ $# -ge 2 ]] || { echo "Error: --name requires a value." >&2; exit 1; }
       DISPLAY_NAME="$2"; shift 2 ;;
@@ -157,7 +151,7 @@ run_new_mode() {
   fi
 
   rm -f init.sh
-  chmod +x scripts/lattice.ts scripts/scivp-ui.sh 2>/dev/null || true
+  chmod +x scripts/lattice.ts 2>/dev/null || true
 
   echo "==> Stamping Lattice metadata (${DISPLAY_NAME} | @${OWNER} | ${LAYERS})..."
   bun run scripts/lattice.ts init \
@@ -172,32 +166,9 @@ run_new_mode() {
     git push -u origin main
   fi
 
-  if [[ "$ENABLE_CI" == true ]]; then
-    echo "==> Enabling Lattice CI (repository variable LATTICE_CI=true)..."
-    if gh variable set LATTICE_CI --body true -R "$FULL_REPO" >/dev/null 2>&1; then
-      echo "    Lattice CI enabled."
-    else
-      echo "    Could not set LATTICE_CI. Enable later with: gh variable set LATTICE_CI --body true -R ${FULL_REPO}"
-      ENABLE_CI=false
-    fi
-  fi
-
   if [[ "$IS_PUBLIC" == true ]]; then
     echo "==> Applying Lattice Main Trust Wall ruleset (public repo)..."
-    local status_rule=""
-    if [[ "$ENABLE_CI" == true ]]; then
-      status_rule=',
-    {
-      "type": "required_status_checks",
-      "parameters": {
-        "strict_required_status_checks_policy": true,
-        "required_checks": [
-          { "context": "Lattice Proof Check" }
-        ]
-      }
-    }'
-    fi
-    if gh api --method POST "repos/${FULL_REPO}/rulesets" --input - >/dev/null 2>&1 <<EOF
+    if gh api --method POST "repos/${FULL_REPO}/rulesets" --input - >/dev/null 2>&1 <<'EOF'
 {
   "name": "Lattice Main Trust Wall",
   "target": "branch",
@@ -227,7 +198,7 @@ run_new_mode() {
         "required_approving_review_count": 1,
         "required_review_thread_resolution": true
       }
-    }${status_rule}
+    }
   ]
 }
 EOF
@@ -238,9 +209,6 @@ EOF
     fi
   fi
 
-  if [[ "$ENABLE_CI" != true ]]; then
-    echo "  CI:     off (local 'verify' is the proof). Enable with: gh variable set LATTICE_CI --body true -R ${FULL_REPO}"
-  fi
 
   echo ""
   echo "Lattice initialized successfully!"
@@ -288,7 +256,7 @@ run_adopt_mode() {
     fi
     echo "    + $f"
   done
-  chmod +x scripts/lattice.ts scripts/scivp-ui.sh
+  chmod +x scripts/lattice.ts
 
   if [[ -z "$DISPLAY_NAME" ]]; then
     DISPLAY_NAME="$(basename "$REPO_ROOT" | tr '_-' ' ' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2)}1')"
@@ -318,7 +286,7 @@ run_adopt_mode() {
 
   local verify_note=""
   if ! bun run scripts/lattice.ts "${init_args[@]}"; then
-    verify_note="  Note:   The verifier reported issues above — likely pre-existing in your codebase. Review the Proof Blackboard."
+    verify_note="  Note:   Governance files reported issues above. Review lattice/decisions.json and lattice/axioms.json."
   fi
 
   echo ""
@@ -332,7 +300,6 @@ run_adopt_mode() {
   echo "     (the concept may evolve: change it with an entry appended to concept_history)"
   echo "  3) Set Horizon Map:       lattice/map.json + lattice/frontier.json"
   echo "  4) Commit & push:         git add -A && git commit -m 'chore: adopt Lattice harness'"
-  echo "  5) Optional CI:           gh variable set LATTICE_CI --body true  (GitHub Actions is off by default)"
 }
 
 if [[ "$ADOPT" == true && -n "$REPO_NAME" ]]; then

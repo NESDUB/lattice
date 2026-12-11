@@ -15,7 +15,7 @@
   "pillars": [
     {
       "id": "PIL-1",
-      "name": "Deterministic Verified Core",
+      "name": "Deterministic Tested Core",
       "done_when": "Core domain contracts and mutations execute headlessly through typed actions with deterministic automated laws passing."
     },
     {
@@ -37,7 +37,7 @@
   ],
   "invariants": [
     "Dependencies flow strictly forward along layer_order; upward and cyclic imports are forbidden.",
-    "Core domain mutations execute through explicit, typed contracts with deterministic automated verification."
+    "Core domain mutations execute through explicit, typed contracts covered by deterministic automated tests."
   ],
   "halt_triggers": [
     "Any UNSAT_CONFLICT reported by `scripts/lattice.ts resolve` or `compile`.",

@@ -1,6 +1,5 @@
-# Guardrail ownership (enforced automatically on public repos or GitHub Pro;
-# when Lattice CI is enabled (LATTICE_CI=true), verify.yml --strict-locks also enforces these locks on PRs).
-# package.json and lockfiles are intentionally not owned: dependencies are disclosed, not blocked.
+# Guardrail ownership (review requests are automatic on public repos or GitHub Pro).
+# package.json and lockfiles are intentionally not owned: dependencies are open.
 
 # 1. Agent Bootstrap, North Star, Decisions & Adaptive Horizon
 /AGENTS.md               @NESDUB
@@ -9,10 +8,9 @@
 /.claude/                @NESDUB
 /lattice/                @NESDUB
 
-# 2. Harness, Trusted SCIVP UI & CI Trust Wall
+# 2. Harness & GitHub configuration
 /scripts/lattice.ts      @NESDUB
-/scripts/scivp-ui.sh     @NESDUB
 /.github/                @NESDUB
 
-# 3. Verification Oracles
+# 3. Test assertions
 /tests/                  @NESDUB

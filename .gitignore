@@ -1,4 +1,4 @@
-# Lattice local runtime state (Proof Blackboard, drift/realizations, acks, forks, host-verify logs)
+# Lattice local runtime state (drift/realizations, handoff acks, forks)
 .lattice/
 
 # OS & package artifacts
