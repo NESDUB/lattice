@@ -1238,7 +1238,7 @@ function runVerify(
         line: null,
         rule: "lattice:trust-boundary",
         message: `Locked guardrail, governance, horizon, or test path modified: ${f}`,
-        fix_hint: "Revert locked-file changes or stop with HALT_SPEC_GAP for explicit owner approval.",
+        fix_hint: "Revert locked-file changes, or keep them if the owner authorized them (authorization in the conversation counts); otherwise stop with HALT_SPEC_GAP.",
       });
     }
   } else {
@@ -2380,7 +2380,7 @@ function handoffAdmission(ho: Handoff, live: HandoffBindings) {
     references: refs.evaluated, unmet: refs.unmet, scope_fence: ho.scope_fence,
     proof: ho.proof, ...pendingVerifyView(ho, live),
     next: status === "READY"
-      ? "Reproduce the proof baseline before editing. Pending owner verification bars completion or reliance on unverified behavior."
+      ? "Reproduce the proof baseline if a verification route exists; otherwise proceed and report it as UNVERIFIED. Pending owner verification is a label, not a wait: deliver the work and do not build load-bearing work on unverified host behavior."
       : "HALT. Reconcile binding drift with the owner or satisfy current reference acknowledgments; do not edit.",
   };
 }

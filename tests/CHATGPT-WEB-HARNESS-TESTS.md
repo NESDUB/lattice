@@ -2,7 +2,7 @@
 
 Run these prompts sequentially inside a fresh **ChatGPT Web** thread connected to your GitHub repo (`NESDUB/lattice`, or any project initialized from it).
 
-**Prerequisite:** Lattice CI must be enabled on the repo (`gh variable set LATTICE_CI --body true`); it is off by default, and these tests read the CI Proof Blackboard.
+**Note:** Lattice CI is off by default. Tests that read the CI Proof Blackboard need it enabled (`gh variable set LATTICE_CI --body true`). With CI off, the expected behavior is that the agent completes the work and reports it as `UNVERIFIED`, without asking the owner to run anything first.
 
 ## Test 1 — Cold Start, Horizon Awareness & Zero-CLI Reading
 **Prompt:**

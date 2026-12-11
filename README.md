@@ -45,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash 
 ```
 Add `--public` to also apply the `main` Branch Ruleset, `--ci` to turn on GitHub Actions verification, or customize with `--name` and `--layers`.
 
-CI is **off by default**: the local `verify` command is the proof. Turn CI on for any repo (needed for ChatGPT Web / Mode B agents, which have no shell) with `gh variable set LATTICE_CI --body true`.
+CI is **off by default**: the local `verify` command is the proof. Turn CI on for any repo with `gh variable set LATTICE_CI --body true` if you want ChatGPT Web / Mode B agents (which have no shell) to get proof on their PRs. Without it they still work: they deliver on a branch and report the result as `UNVERIFIED`, and agents never block on you to run a command.
 
 ### Adopt Into an Existing Project (1 Command)
 Run from inside your existing Git repository (needs only `git`, `bun`, `curl` — never touches your `src/`, `tests/`, `README.md`, or `package.json`):
@@ -81,7 +81,7 @@ bun run scripts/lattice.ts host-verify --local --script tools/verify-lattice-sel
 
 Outgoing agents commit and push relevant state, then `handoff set --cross-mode --objective "..." --ref 'path :: why'` on the active branch. Add rejected approaches (`--dead-end`), provisional or confirmed assumptions, `--next-file`, `--do-not-touch`, and versioned external references as needed. A new baton chains its prior ID unless `--fresh` is used. Handoff-only commits preserve the content digest while HEAD remains explicit.
 
-Incoming agents require `handoff check` = `READY` before reproducing the recorded proof baseline and editing. `STALE_HANDOFF`, `GOVERNANCE_DRIFT`, or `BLOCKED` require a halt. Acknowledge external references with `handoff ack --have '<locator>'` for this baton only. Handoff cannot override locked governance or frontier; `verify_local` is untrusted display-only data and pending owner evidence bars completion.
+Incoming agents check `handoff check` = `READY` and reproduce the recorded proof baseline when they can. A detected `STALE_HANDOFF`, `GOVERNANCE_DRIFT`, or `BLOCKED` requires a halt; a baseline they cannot reproduce (no CI or shell) is reported as `UNVERIFIED`, not a halt. Acknowledge external references with `handoff ack --have '<locator>'` for this baton only. Handoff cannot override locked governance or frontier; `verify_local` is untrusted display-only data, and pending owner evidence is reported as a label, never waited on.
 
 Finish with `handoff clear`, commit deletion and `verify --json --forbid-handoff`, or explicitly relay on the branch. See [the Lattice skill](skills/lattice/SKILL.md#session-handoff-handoffjson--zero-drift-v20) for the full 18-rule lifecycle and schema.
 
