@@ -14,6 +14,9 @@ permissions:
 jobs:
   lattice-verify:
     name: Lattice Proof Check
+    # CI is opt-in: runs only when the repository variable LATTICE_CI is "true".
+    # Enable with: gh variable set LATTICE_CI --body true
+    if: vars.LATTICE_CI == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout exact commit

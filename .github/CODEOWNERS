@@ -1,5 +1,6 @@
 # Guardrail ownership (enforced automatically on public repos or GitHub Pro;
-# on Free private repos, .github/workflows/verify.yml --strict-locks enforces these locks on every PR).
+# when Lattice CI is enabled (LATTICE_CI=true), verify.yml --strict-locks also enforces these locks on PRs).
+# package.json and lockfiles are intentionally not owned: dependencies are disclosed, not blocked.
 
 # 1. Agent Bootstrap, North Star, Decisions & Adaptive Horizon
 /AGENTS.md               @NESDUB
@@ -13,7 +14,5 @@
 /scripts/scivp-ui.sh     @NESDUB
 /.github/                @NESDUB
 
-# 3. Verification Oracles & Supply Chain (Slopsquatting Defense)
+# 3. Verification Oracles
 /tests/                  @NESDUB
-/package.json            @NESDUB
-/bun.lock                @NESDUB

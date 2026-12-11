@@ -43,7 +43,9 @@ flowchart TB
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NESDUB/lattice/main/init.sh | bash -s -- my-new-project
 ```
-Add `--public` to also apply the `main` Branch Ruleset, or customize with `--name` and `--layers`.
+Add `--public` to also apply the `main` Branch Ruleset, `--ci` to turn on GitHub Actions verification, or customize with `--name` and `--layers`.
+
+CI is **off by default**: the local `verify` command is the proof. Turn CI on for any repo (needed for ChatGPT Web / Mode B agents, which have no shell) with `gh variable set LATTICE_CI --body true`.
 
 ### Adopt Into an Existing Project (1 Command)
 Run from inside your existing Git repository (needs only `git`, `bun`, `curl` — never touches your `src/`, `tests/`, `README.md`, or `package.json`):
@@ -61,7 +63,7 @@ bun run scripts/lattice.ts host-verify --local --script tools/verify-lattice-sel
 | Command | Purpose |
 | :--- | :--- |
 | `bun run scripts/lattice.ts status` | Full organism pulse: Proof Blackboard freshness, Active Frontier, and pending Session Handoff. |
-| `bun run scripts/lattice.ts verify --json` | Run all 8 deterministic gates (Governance, Horizon Integrity, Layer Boundaries, Lock Guard, New Deps, Empty Catch, Types, Tests). |
+| `bun run scripts/lattice.ts verify --json` | Run all 8 deterministic gates (Governance, Horizon Integrity, Layer Boundaries, Lock Guard + concept history, Dependency disclosure, Empty Catch, Types, Tests). |
 | `bun run scripts/lattice.ts horizon show \| check` | Inspect Pillars, Capability Map, Active Frontier, and logged realizations; enforce Fog-of-War & dependency rules. |
 | `bun run scripts/lattice.ts horizon crystallize <CAP-ID> --done "..."` | Crystallize one `uncommitted` capability into `lattice/frontier.json` grounded in current `HEAD`. |
 | `bun run scripts/lattice.ts horizon reconcile` | Bank a completed frontier as `settled`, clear `frontier.json`, and surface realizations before reshaping `map.json`. |
@@ -88,12 +90,13 @@ Finish with `handoff clear`, commit deletion and `verify --json --forbid-handoff
 | Path | Role | Locked? |
 | :--- | :--- | :--- |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json` | Unified operating contract & compaction hook | 🔒 Yes |
-| `lattice/axioms.json` | North Star: `concept`, observable `pillars[]`, `non_goals`, `layer_order` | 🔒 Yes |
+| `lattice/axioms.json` | North Star: evolving `concept` + `concept_history`, observable `pillars[]`, `non_goals`, `layer_order` | 🔒 Yes, except `concept` (changes with an appended history entry) |
 | `lattice/decisions.json` → `lattice/active-rules.json` | Priority/supersession rule DAG + compiled ruleset | 🔒 Yes |
 | `lattice/map.json` + `lattice/frontier.json` | Fog-of-War Capability Radar + single Active Frontier | 🔒 Yes |
 | `scripts/lattice.ts` | Unified zero-dependency Bun CLI engine | 🔒 Yes |
 | `scripts/scivp-ui.sh` | Zero-Hidden-Info SCIVP Bash UI helper | 🔒 Yes |
-| `.github/CODEOWNERS`, `verify.yml`, `export-bundle.yml` | Out-of-band CI Trust Wall & offline container bundle export | 🔒 Yes |
+| `.github/CODEOWNERS`, `verify.yml`, `export-bundle.yml` | Opt-in CI Trust Wall (`LATTICE_CI=true`) & offline container bundle export | 🔒 Yes |
+| `package.json`, lockfiles | Your dependencies: open to agents; new packages are listed on the blackboard, never blocked | ✏️ Unlocked |
 | `init.sh` | Dual-mode one-line bootstrapper (New Repo + `--adopt`) | 🔒 Template |
 | `skills/lattice/SKILL.md` | Portable Agent Skill (`npx skills add NESDUB/lattice`) | ✏️ Editable |
 | `tools/verify-lattice-self.sh` | Living dogfood SCIVP script sourcing `scripts/scivp-ui.sh` | ✏️ Unlocked |
