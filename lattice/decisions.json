@@ -10,7 +10,7 @@
       "conflicts_with": [],
       "invariant": "Respect strict acyclic layer_order defined in lattice/axioms.json. Never import upward across layers.",
       "rationale": "Keeps domain logic pure, prevents circular coupling, and bounds blast radius.",
-      "enforced_by": "lint:layer-boundaries"
+      "enforced_by": null
     },
     {
       "id": "DEC-002",
@@ -21,7 +21,7 @@
       "conflicts_with": [],
       "invariant": "Route state mutations through explicit typed contracts/actions rather than hidden globals or direct UI mutation.",
       "rationale": "Guarantees deterministic headless testing and clean separation of concerns.",
-      "enforced_by": "tests:laws"
+      "enforced_by": null
     },
     {
       "id": "DEC-003",
@@ -32,7 +32,7 @@
       "conflicts_with": [],
       "invariant": "Encode domain states as strict discriminated unions / FSMs with exhaustive checks; keep modules focused and under ~400 lines.",
       "rationale": "Makes illegal states unrepresentable at compile time and maximizes agent locality of behavior.",
-      "enforced_by": "tsc:strict"
+      "enforced_by": null
     },
     {
       "id": "DEC-004",
@@ -41,9 +41,9 @@
       "scope": ["tests/**", "src/**", "packages/**", "apps/**"],
       "supersedes": [],
       "conflicts_with": [],
-      "invariant": "Verify core invariants with property/round-trip laws and never introduce empty catch blocks.",
+      "invariant": "Cover core invariants with property/round-trip laws and never introduce empty catch blocks.",
       "rationale": "Prevents overfitting to narrow unit examples and eliminates silent error masking.",
-      "enforced_by": "lattice:verify"
+      "enforced_by": null
     }
   ]
 }

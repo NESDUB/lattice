@@ -12,7 +12,7 @@ permissions:
 jobs:
   export-bundle:
     name: Export Git Bundle
-    # Opt-in with the rest of Lattice CI (repository variable LATTICE_CI = "true").
+    # Optional: runs only when the repository variable LATTICE_CI is "true" (offline clone bundles for web agents).
     if: vars.LATTICE_CI == 'true'
     runs-on: ubuntu-latest
     steps:
