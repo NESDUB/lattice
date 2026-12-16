@@ -39,6 +39,17 @@ HARNESS_FILES=(
   "lattice/map.json"
   "lattice/frontier.json"
   "scripts/lattice.ts"
+  "scripts/composition/protocol.mjs"
+  "scripts/composition/interchange.mjs"
+  "scripts/composition/workflow.mjs"
+  "scripts/composition/cli.mjs"
+  "scripts/composition/upgrade.mjs"
+  "lattice/components.json"
+  "lattice/protocols/composability.md"
+  "lattice/protocols/delegation.md"
+  "skills/lattice/SKILL.md"
+  "skills/lattice-delegate-html/SKILL.md"
+  "skills/lattice-component-import/SKILL.md"
   ".github/CODEOWNERS"
   ".github/workflows/export-bundle.yml"
 )
@@ -54,7 +65,7 @@ Usage:
 
 Options:
   --adopt               Adopt Lattice in-place into the current git repo
-  --force               (adopt) Overwrite existing harness files if present
+  --force               (adopt) Overwrite non-Lattice conflicts only; existing Lattice projects use safe local upgrade
   --public              (new) Create a public repository (also enables Branch Ruleset)
   --private             (new) Create a private repository (default)
   --name "<Name>"       Display name for AGENTS.md & axioms.json (default: derived)
@@ -233,6 +244,11 @@ run_adopt_mode() {
   local REPO_ROOT
   REPO_ROOT="$(git rev-parse --show-toplevel)"
   cd "$REPO_ROOT"
+
+  if [[ -f lattice/axioms.json || -f lattice/decisions.json || -f lattice/frontier.json ]]; then
+    echo "Existing Lattice governance detected. Use the evolved template local upgrade.mjs instead; --force will not reset project state." >&2
+    exit 1
+  fi
 
   local conflicts=()
   local f

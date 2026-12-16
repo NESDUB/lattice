@@ -37,7 +37,9 @@
   ],
   "invariants": [
     "Dependencies flow strictly forward along layer_order; upward and cyclic imports are forbidden.",
-    "Core domain mutations execute through explicit, typed contracts covered by deterministic automated tests."
+    "Core domain mutations execute through explicit, typed contracts covered by deterministic automated tests.",
+    "Discover and reuse compatible mechanisms; keep one explicitly selected authoritative provider per contract and composition.",
+    "Build artifacts derive from modular sources with declared dependencies; outsourced implementations preserve source boundaries and contracts."
   ],
   "halt_triggers": [
     "Any UNSAT_CONFLICT reported by `scripts/lattice.ts resolve` or `compile`.",

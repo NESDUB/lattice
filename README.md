@@ -1,6 +1,6 @@
 # Lattice
 
-> **A lightweight, zero-dependency harness that gives AI agents a project concept, owner decisions, one active stage of work at a time, and clean handoffs between sessions.**
+> **A unified, language-agnostic harness for AI-assisted engineering: owner governance, Adaptive Horizon, cross-agent continuity, and reusable contract-driven components.**
 
 Works out of the box with **local terminal agents** (Claude Code, Codex CLI) and **containerized web agents** (ChatGPT Web via GitHub), using **zero API keys** and **GitHub's Free tier**.
 
@@ -29,6 +29,39 @@ flowchart TB
     S1 --> S3
     AG -- "Frontier done / mid-flight realization → reconcile" --> MP
 ```
+
+## Composability release v1 (local evolved edition)
+
+Agents inherit rules COMP-001–005 through the existing decision compiler and rules 10–13 in AGENTS.md. No separate authority or additional verification gate. The registry begins empty and grows only with active or settled project capabilities. Project-specific contracts, languages and build adapters remain project-owned.
+
+**Start here:** [Composability protocol](lattice/protocols/composability.md) · [Delegation and HTML interchange](lattice/protocols/delegation.md) · [Delegate HTML skill](skills/lattice-delegate-html/SKILL.md) · [Import skill](skills/lattice-component-import/SKILL.md) · [Runnable example](examples/composable-web/README.md).
+
+### Install this local edition
+
+For a new project, copy the extracted template (not the ZIP wrapper) into the intended project directory; stamp it locally using `bun run scripts/lattice.ts init --name "Your project" --owner YourHandle`, or Node 22+ with `node --experimental-strip-types scripts/lattice.ts init --name "Your project" --owner YourHandle`. Customize your concept, pillars, decisions and first frontier under owner authority. Use Git normally; no automatic remote creation in this local procedure.
+
+For an existing Lattice project, use the extracted **evolved** template's upgrade script from any directory. The first command is a dry run; the second applies only the listed changes. Use a clean branch and inspect the diff. It preserves project axioms, concept history, map, frontier, existing decision records and project source/tests. It refuses a divergent CLI/skill, conflicting rule ID or active handoff rather than overwrite. It is intended for the supplied baseline, not a universal migration across all Lattice forks. No commit or push.
+
+```sh
+node /path/to/evolved/lattice/scripts/composition/upgrade.mjs /path/to/project
+node /path/to/evolved/lattice/scripts/composition/upgrade.mjs /path/to/project --apply
+```
+
+`init.sh --adopt --force` no longer resets existing Lattice governance. The remote one-line install below uses GitHub's template; it will install this evolved release only after that repository is updated. This local edition has not been pushed by its creator.
+
+### Composability commands
+
+| Command after `bun run scripts/lattice.ts` | Purpose |
+| --- | --- |
+| `component find [query]` / `component show <id@version>` | Discover exact providers and contracts |
+| `compose <recipe.json> --plan` | Resolve exact dependency graph and source hashes for any declared target |
+| `compose <recipe.json> <new-output.html>` | Compile web ESM components with a trusted host template |
+| `delegate <request.json> <new-task-directory>` | Create PROMPT.md and a pinned task.json, local only |
+| `pack <experimental-dir> <preview.html> <new-output.html>` | Embed the exact source capsule in portable HTML |
+| `inspect <submission> [task.json]` | Data-only structure, scope, dependency freshness and integrity diagnostics |
+| `extract <submission> <new-directory> [task.json]` | Recover exact UTF-8 source bytes, no execution or registration |
+
+The same composition commands run via `node scripts/composition/cli.mjs` without Bun. The direct CLI is a utility, not a replacement for checking existing Lattice governance. Use `--project <root>` with that utility for an isolated example. See example README for an actual round trip. Browser assembly uses import maps and single-entry ES modules; native and WASM integration consume a dependency plan and require project-defined adapters. No arbitrary monolith-to-native conversion or guarantee of semantic correctness.
 
 ## Quick Start
 
@@ -80,7 +113,11 @@ Finish with `handoff clear` and commit the deletion, or explicitly relay on the 
 | `.github/CODEOWNERS`, `export-bundle.yml` | Review ownership & optional offline bundle export for web agents (`LATTICE_CI=true`) | 🔒 Yes |
 | `package.json`, lockfiles | Your dependencies: open to agents | ✏️ Unlocked |
 | `init.sh` | Dual-mode one-line bootstrapper (New Repo + `--adopt`) | 🔒 Template |
-| `skills/lattice/SKILL.md` | Portable Agent Skill (`npx skills add NESDUB/lattice`) | ✏️ Editable |
+| `skills/lattice/SKILL.md` and the two contribution skills | Portable Agent Skills | 🔒 Yes |
 | `src/schema/geometry.ts`, `tests/laws/` | Minimal starter contract & zero-dep mathematical laws | `tests/` 🔒 |
 
 "Locked" means agents need your authorization (given in the conversation counts) to edit it. Nothing enforces it mechanically.
+
+## Release verification
+
+See [RELEASE-NOTES.md](RELEASE-NOTES.md). Run `node --test tests/composability.test.mjs` for the new dependency, prompt and interchange laws. `python3 tests/composition-browser.py` is an optional actual browser test (Playwright + Chromium). `python3 tests/composition-upgrade.py /path/to/original/lattice-main` validates migration against the supplied original source. Existing Bun starter laws are unchanged.

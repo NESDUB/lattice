@@ -12,7 +12,9 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { compositionCLI } from "./composition/cli.mjs";
 
 type DecisionStatus = "active" | "superseded";
 type CapabilityState = "uncommitted" | "active" | "settled";
@@ -159,7 +161,7 @@ interface DriftEntry {
   chosen: string | null;
 }
 
-const ROOT = resolve(import.meta.dir, "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LATTICE_DIR = join(ROOT, ".lattice");
 const DRIFT_LOG_PATH = join(LATTICE_DIR, "drift.jsonl");
 const FORKS_DIR = join(LATTICE_DIR, "forks");
@@ -1894,6 +1896,7 @@ function cmdStatus(): number {
 
 function main(): number {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (["component", "compose", "delegate", "pack", "inspect", "extract"].includes(cmd)) return compositionCLI(ROOT, [cmd, ...rest]);
   if (cmd === "init") return cmdInit(rest);
   if (cmd === "compile") return cmdCompile();
   if (cmd === "resolve") {
@@ -1925,6 +1928,7 @@ function main(): number {
       commands: [
         "init --name <Project> [--owner <Handle>] [--layers a,b,c]",
         "compile",
+        "component find|show / compose / delegate / pack / inspect / extract",
         "resolve <path>",
         "status",
         "horizon <show|check|crystallize <CAP-ID> --done ...|reconcile|pivot --reason ...>",
