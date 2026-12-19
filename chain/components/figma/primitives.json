@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "coordinateSystem": {
+    "x": "right",
+    "y": "down",
+    "rotation": "clockwise radians",
+    "unit": "design unit / Figma px"
+  },
+  "specimenFrame": [
+    128,
+    88
+  ],
+  "geometryDefaults": {
+    "grid": 40,
+    "route-stroke": 6,
+    "ring-stroke": 3,
+    "detail-stroke": 2,
+    "fillet-radius": 13.6,
+    "lane-gap": 8,
+    "capsule-radius": 12,
+    "pulse-opacity": 0.4
+  },
+  "layerOrder": [
+    "route",
+    "progress",
+    "marker",
+    "attention",
+    "focus",
+    "label",
+    "authoring-anchor"
+  ],
+  "families": [
+    {
+      "id": "straight",
+      "name": "Route / Straight",
+      "purpose": "One uninterrupted centerline. Rotate to an allowed octilinear direction; the dashed treatment means planned.",
+      "variants": [
+        {
+          "name": "Continuity=Solid",
+          "label": "Solid",
+          "style": "solid"
+        },
+        {
+          "name": "Continuity=Planned",
+          "label": "Planned",
+          "style": "planned"
+        }
+      ],
+      "anchors": {
+        "in": [
+          8,
+          44
+        ],
+        "out": [
+          120,
+          44
+        ]
+      }
+    },
+    {
+      "id": "fillet",
+      "name": "Route / Fillet",
+      "purpose": "A circular tangent transition between octilinear legs. Radius comes from the shared path solver; rotate or mirror to reuse.",
+      "variants": [
+        {
+          "name": "Turn=45\u00b0, Continuity=Solid",
+          "label": "45\u00b0 \u00b7 solid",
+          "path": "bend45",
+          "style": "solid"
+        },
+        {
+          "name": "Turn=45\u00b0, Continuity=Planned",
+          "label": "45\u00b0 \u00b7 planned",
+          "path": "bend45",
+          "style": "planned"
+        },
+        {
+          "name": "Turn=90\u00b0, Continuity=Solid",
+          "label": "90\u00b0 \u00b7 solid",
+          "path": "bend90",
+          "style": "solid"
+        },
+        {
+          "name": "Turn=90\u00b0, Continuity=Planned",
+          "label": "90\u00b0 \u00b7 planned",
+          "path": "bend90",
+          "style": "planned"
+        }
+      ],
+      "anchorsByPath": {
+        "bend45": {
+          "in": [
+            32,
+            8
+          ],
+          "out": [
+            72,
+            80
+          ]
+        },
+        "bend90": {
+          "in": [
+            32,
+            8
+          ],
+          "out": [
+            112,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "id": "junction",
+      "name": "Route / Junction",
+      "purpose": "A neutral through-path plus a tangent branch. The geometry does not imply task dependencies.",
+      "variants": [
+        {
+          "name": "Branch=Left",
+          "label": "Left branch",
+          "path": "branchLeft"
+        },
+        {
+          "name": "Branch=Right",
+          "label": "Right branch",
+          "path": "branchRight"
+        }
+      ],
+      "anchorsByPath": {
+        "branchLeft": {
+          "in": [
+            64,
+            8
+          ],
+          "through": [
+            64,
+            80
+          ],
+          "branch": [
+            24,
+            80
+          ]
+        },
+        "branchRight": {
+          "in": [
+            64,
+            8
+          ],
+          "through": [
+            64,
+            80
+          ],
+          "branch": [
+            104,
+            80
+          ]
+        }
+      }
+    },
+    {
+      "id": "ring",
+      "name": "Marker / Ring",
+      "purpose": "State geometry only. Attention, focus and suspension are separate from the capability state.",
+      "variants": [
+        {
+          "name": "State=Uncommitted",
+          "label": "Uncommitted",
+          "role": "uncommitted"
+        },
+        {
+          "name": "State=Active",
+          "label": "Active",
+          "role": "active",
+          "centerDot": true
+        },
+        {
+          "name": "State=Settled",
+          "label": "Settled",
+          "role": "settled",
+          "filled": true
+        }
+      ],
+      "anchors": {
+        "center": [
+          64,
+          44
+        ]
+      }
+    },
+    {
+      "id": "capsule",
+      "name": "Marker / Capsule",
+      "purpose": "An elongated neutral enclosure; reusable without implying the station's meaning. Width can be tuned separately from the end-cap radius.",
+      "variants": [
+        {
+          "name": "Fill=Outline",
+          "label": "Outline"
+        },
+        {
+          "name": "Fill=Solid",
+          "label": "Solid",
+          "filled": true
+        }
+      ],
+      "anchors": {
+        "center": [
+          64,
+          44
+        ],
+        "in": [
+          38,
+          44
+        ],
+        "out": [
+          90,
+          44
+        ]
+      }
+    },
+    {
+      "id": "pulse",
+      "name": "Overlay / Pulse",
+      "purpose": "An independent concentric attention or focus overlay. This is a static envelope, not an animated state machine.",
+      "variants": [
+        {
+          "name": "Role=Decision",
+          "label": "Decision",
+          "role": "decision"
+        },
+        {
+          "name": "Role=Blocked",
+          "label": "Blocked",
+          "role": "blocked"
+        },
+        {
+          "name": "Role=Review",
+          "label": "Review",
+          "role": "review"
+        },
+        {
+          "name": "Role=Focus",
+          "label": "Focus",
+          "role": "focus"
+        }
+      ],
+      "anchors": {
+        "center": [
+          64,
+          44
+        ]
+      }
+    },
+    {
+      "id": "anchor",
+      "name": "Authoring / Anchor",
+      "purpose": "A visible authoring-only target for named attachment points. Hide in the production experience.",
+      "variants": [
+        {
+          "name": "Anchor",
+          "label": "Attachment point"
+        }
+      ],
+      "anchors": {
+        "point": [
+          64,
+          44
+        ]
+      }
+    },
+    {
+      "id": "progress",
+      "name": "Overlay / Progress",
+      "purpose": "A neutral track with active-length coverage. The renderer will accept a continuous fraction, not five discrete states.",
+      "variants": [
+        {
+          "name": "Fraction=0%",
+          "label": "0%",
+          "fraction": 0
+        },
+        {
+          "name": "Fraction=25%",
+          "label": "25%",
+          "fraction": 0.25
+        },
+        {
+          "name": "Fraction=50%",
+          "label": "50%",
+          "fraction": 0.5
+        },
+        {
+          "name": "Fraction=75%",
+          "label": "75%",
+          "fraction": 0.75
+        },
+        {
+          "name": "Fraction=100%",
+          "label": "100%",
+          "fraction": 1
+        }
+      ],
+      "anchors": {
+        "in": [
+          8,
+          44
+        ],
+        "out": [
+          120,
+          44
+        ]
+      }
+    }
+  ],
+  "shapeDefaults": {
+    "center": [
+      64,
+      44
+    ],
+    "straight": {
+      "start": [
+        8,
+        44
+      ],
+      "end": [
+        120,
+        44
+      ]
+    },
+    "junctionThrough": {
+      "start": [
+        64,
+        8
+      ],
+      "end": [
+        64,
+        80
+      ]
+    },
+    "dashPattern": [
+      10,
+      8
+    ],
+    "ringRadius": 10,
+    "activeDotRadius": 3,
+    "capsuleWidth": 52,
+    "capsuleHeight": 24,
+    "pulseInnerRadius": 14,
+    "pulseOuterRadius": 19,
+    "anchorRadius": 4,
+    "anchorGuideExtent": 12,
+    "anchorGuideGap": 5
+  }
+}

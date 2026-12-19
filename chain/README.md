@@ -41,6 +41,12 @@ cargo build --workspace --locked --offline --release --target wasm32-unknown-unk
 
 The last two commands require the Rust `wasm32-unknown-unknown` target. A successful target build checks that the library compiles for WebAssembly. A future bindings crate is needed to expose an actual browser API. Unit and integration tests for this crate are in `core/tests/`. The top-level `tests/` is reserved for shared integration work.
 
+## Phase 2 — Figma primitive library
+
+The editable [Figma primitive library](https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?node-id=4-2) is now established in Framework. See [components/figma/README.md](components/figma/README.md) for the eight primitive families, review atlas, design tokens, native component references and creation recipes. Path specimens and the palette are generated directly from the Rust core. The working design defaults are provisional, not a change to Lattice state or governance.
+
+No higher-level component implementation, WebGL renderer, perspective/camera canvas, motion runtime or Figma adapter is included yet.
+
 ## Directory responsibilities
 | Directory | Intended responsibility |
 |---|---|
