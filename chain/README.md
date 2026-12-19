@@ -59,6 +59,12 @@ The editable [Figma graph component atlas](https://www.figma.com/design/Xus6ZbRF
 
 See [components/graph/README.md](components/graph/README.md) for the shared tuning spec, native component references and interaction audit, creation recipes, geometry comparison fixture and limits. Figma interactions are local variant changes, not Lattice state changes. No autonomous graph layout, browser bindings or WebGL rendering has been implemented yet.
 
+## Phase 5 — Autonomous spatial intelligence
+
+The [native Rust-driven Figma study](https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?node-id=32-58) shows stable ranked DAG placement and octilinear route generation. Two new stations can be added without displacing the original eight; collapse preserves hidden slots and restores exact geometry. The headless Rust layout module validates topology, reserves prior lanes, supports joins and planned dependencies, computes conservative clearance, and exports minimal stable-ID lane hints for a future host to persist. No LLM is needed for layout recalculation.
+
+See [layout/README.md](layout/README.md) for the solver contract, [examples/spatial-layout/README.md](examples/spatial-layout/README.md) for the native snapshots, reproducible fixture, 5 prototype navigation connections and verified rendering evidence. This remains a ranked-DAG solver with conservative uniform footprints; edge crossing optimization, live renderer bindings and automatic persistence are future work.
+
 ## Directory responsibilities
 | Directory | Intended responsibility |
 |---|---|

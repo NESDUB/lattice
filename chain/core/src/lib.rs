@@ -11,6 +11,7 @@ pub mod focus;
 pub mod geometry;
 pub mod grid;
 pub mod intent;
+pub mod layout;
 pub mod parameters;
 pub mod path;
 pub mod primitive;

@@ -1,0 +1,1250 @@
+{
+  "preset": {
+    "version": 1,
+    "description": "Provisional vertical metro layout. Footprint contains the existing station, label, attention and focus geometry and a graph-local action below the label. Units are design pixels.",
+    "footprint": {
+      "left": 36,
+      "right": 234,
+      "top": 42,
+      "bottom": 64
+    },
+    "lanePitch": 310,
+    "rankPitch": 224,
+    "clearance": 8,
+    "routeStroke": 6,
+    "filletRadius": 13.6
+  },
+  "description": "Synthetic Empress Signs architecture only; no assertion of actual project progress.",
+  "cases": {
+    "before": {
+      "nodes": [
+        {
+          "id": "catalog",
+          "label": "Catalog audit",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": "store",
+          "order": 0,
+          "rank": 1,
+          "lane": 0,
+          "center": [
+            0.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "core",
+          "label": "Medusa setup",
+          "owner": "LLM",
+          "state": "Active",
+          "parent": "store",
+          "order": 1,
+          "rank": 1,
+          "lane": 1,
+          "center": [
+            310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "database",
+          "label": "Database ready",
+          "owner": "LLM",
+          "state": "Settled",
+          "parent": "core",
+          "order": 1,
+          "rank": 2,
+          "lane": 1,
+          "center": [
+            310.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "import",
+          "label": "Import validation",
+          "owner": "Human",
+          "state": "Active",
+          "attention": "Decision",
+          "parent": "catalog",
+          "order": 0,
+          "rank": 2,
+          "lane": 0,
+          "center": [
+            0.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "live",
+          "label": "Go live",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "order",
+          "order": 0,
+          "rank": 5,
+          "lane": 0,
+          "center": [
+            0.0,
+            1120.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "order",
+          "label": "Test order",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "ready",
+          "order": 0,
+          "rank": 4,
+          "lane": 0,
+          "center": [
+            0.0,
+            896.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "ready",
+          "label": "Catalog ready",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "import",
+          "order": 0,
+          "rank": 3,
+          "lane": 0,
+          "center": [
+            0.0,
+            672.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "store",
+          "label": "Store migration",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": null,
+          "order": 0,
+          "rank": 0,
+          "lane": 0,
+          "center": [
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        }
+      ],
+      "routes": [
+        {
+          "from": "catalog",
+          "to": "import",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            224.0,
+            0.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 224.000000000 L 0.000000000 448.000000000"
+        },
+        {
+          "from": "core",
+          "to": "database",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            310.0,
+            224.0,
+            310.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 310.000000000 224.000000000 L 310.000000000 448.000000000"
+        },
+        {
+          "from": "database",
+          "to": "ready",
+          "kind": "dependency",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            310.0,
+            672.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 310.000000000 448.000000000 L 310.000000000 522.166696452 A 13.600000000 13.600000000 0 0 1 306.016652224 531.783348676 L 270.783348676 567.016652224 A 13.600000000 13.600000000 0 0 1 261.166696452 571.000000000 L 48.833303548 571.000000000 A 13.600000000 13.600000000 0 0 0 39.216651324 574.983347776 L 3.983347776 610.216651324 A 13.600000000 13.600000000 0 0 0 0.000000000 619.833303548 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "import",
+          "to": "ready",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            0.0,
+            672.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 448.000000000 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "order",
+          "to": "live",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            896.0,
+            0.0,
+            1120.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 896.000000000 L 0.000000000 1120.000000000"
+        },
+        {
+          "from": "ready",
+          "to": "order",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            672.0,
+            0.0,
+            896.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 672.000000000 L 0.000000000 896.000000000"
+        },
+        {
+          "from": "store",
+          "to": "catalog",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "core",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            310.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 0 3.983347776 83.783348676 L 39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 0 48.833303548 123.000000000 L 261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 1 270.783348676 126.983347776 L 306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 1 310.000000000 171.833303548 L 310.000000000 224.000000000"
+        }
+      ],
+      "bounds": [
+        -36.0,
+        -42.0,
+        544.0,
+        1184.0
+      ]
+    },
+    "expanded": {
+      "nodes": [
+        {
+          "id": "catalog",
+          "label": "Catalog audit",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": "store",
+          "order": 0,
+          "rank": 1,
+          "lane": 0,
+          "center": [
+            0.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "checkout",
+          "label": "Checkout",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "storefront",
+          "order": 2,
+          "rank": 2,
+          "lane": -1,
+          "center": [
+            -310.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "core",
+          "label": "Medusa setup",
+          "owner": "LLM",
+          "state": "Active",
+          "parent": "store",
+          "order": 1,
+          "rank": 1,
+          "lane": 1,
+          "center": [
+            310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "database",
+          "label": "Database ready",
+          "owner": "LLM",
+          "state": "Settled",
+          "parent": "core",
+          "order": 1,
+          "rank": 2,
+          "lane": 1,
+          "center": [
+            310.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "import",
+          "label": "Import validation",
+          "owner": "Human",
+          "state": "Active",
+          "attention": "Decision",
+          "parent": "catalog",
+          "order": 0,
+          "rank": 2,
+          "lane": 0,
+          "center": [
+            0.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "live",
+          "label": "Go live",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "order",
+          "order": 0,
+          "rank": 5,
+          "lane": 0,
+          "center": [
+            0.0,
+            1120.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "order",
+          "label": "Test order",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "ready",
+          "order": 0,
+          "rank": 4,
+          "lane": 0,
+          "center": [
+            0.0,
+            896.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "ready",
+          "label": "Catalog ready",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "import",
+          "order": 0,
+          "rank": 3,
+          "lane": 0,
+          "center": [
+            0.0,
+            672.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "store",
+          "label": "Store migration",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": null,
+          "order": 0,
+          "rank": 0,
+          "lane": 0,
+          "center": [
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "storefront",
+          "label": "Storefront",
+          "owner": "LLM",
+          "state": "Active",
+          "attention": "Review",
+          "parent": "store",
+          "order": 2,
+          "rank": 1,
+          "lane": -1,
+          "center": [
+            -310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        }
+      ],
+      "routes": [
+        {
+          "from": "catalog",
+          "to": "import",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            224.0,
+            0.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 224.000000000 L 0.000000000 448.000000000"
+        },
+        {
+          "from": "checkout",
+          "to": "ready",
+          "kind": "dependency",
+          "continuity": "planned",
+          "bounds": [
+            -310.0,
+            448.0,
+            0.0,
+            672.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M -310.000000000 448.000000000 L -310.000000000 522.166696452 A 13.600000000 13.600000000 0 0 0 -306.016652224 531.783348676 L -270.783348676 567.016652224 A 13.600000000 13.600000000 0 0 0 -261.166696452 571.000000000 L -48.833303548 571.000000000 A 13.600000000 13.600000000 0 0 1 -39.216651324 574.983347776 L -3.983347776 610.216651324 A 13.600000000 13.600000000 0 0 1 0.000000000 619.833303548 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "core",
+          "to": "database",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            310.0,
+            224.0,
+            310.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 310.000000000 224.000000000 L 310.000000000 448.000000000"
+        },
+        {
+          "from": "database",
+          "to": "ready",
+          "kind": "dependency",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            310.0,
+            672.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 310.000000000 448.000000000 L 310.000000000 522.166696452 A 13.600000000 13.600000000 0 0 1 306.016652224 531.783348676 L 270.783348676 567.016652224 A 13.600000000 13.600000000 0 0 1 261.166696452 571.000000000 L 48.833303548 571.000000000 A 13.600000000 13.600000000 0 0 0 39.216651324 574.983347776 L 3.983347776 610.216651324 A 13.600000000 13.600000000 0 0 0 0.000000000 619.833303548 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "import",
+          "to": "ready",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            0.0,
+            672.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 448.000000000 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "order",
+          "to": "live",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            896.0,
+            0.0,
+            1120.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 896.000000000 L 0.000000000 1120.000000000"
+        },
+        {
+          "from": "ready",
+          "to": "order",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            672.0,
+            0.0,
+            896.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 672.000000000 L 0.000000000 896.000000000"
+        },
+        {
+          "from": "store",
+          "to": "catalog",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "core",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            310.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 0 3.983347776 83.783348676 L 39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 0 48.833303548 123.000000000 L 261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 1 270.783348676 126.983347776 L 306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 1 310.000000000 171.833303548 L 310.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "storefront",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            -310.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 1 -3.983347776 83.783348676 L -39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 1 -48.833303548 123.000000000 L -261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 0 -270.783348676 126.983347776 L -306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 0 -310.000000000 171.833303548 L -310.000000000 224.000000000"
+        },
+        {
+          "from": "storefront",
+          "to": "checkout",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            -310.0,
+            224.0,
+            -310.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M -310.000000000 224.000000000 L -310.000000000 448.000000000"
+        }
+      ],
+      "delta": {
+        "added": 2,
+        "removed": 0,
+        "moved": 0,
+        "unchanged": 8,
+        "visibilityChanged": 0
+      },
+      "bounds": [
+        -346.0,
+        -42.0,
+        544.0,
+        1184.0
+      ]
+    },
+    "collapsed": {
+      "nodes": [
+        {
+          "id": "catalog",
+          "label": "Catalog audit",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": "store",
+          "order": 0,
+          "rank": 1,
+          "lane": 0,
+          "center": [
+            0.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "checkout",
+          "label": "Checkout",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "storefront",
+          "order": 2,
+          "rank": 2,
+          "lane": -1,
+          "center": [
+            -310.0,
+            448.0
+          ],
+          "visible": false,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "core",
+          "label": "Medusa setup",
+          "owner": "LLM",
+          "state": "Active",
+          "parent": "store",
+          "order": 1,
+          "rank": 1,
+          "lane": 1,
+          "center": [
+            310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "database",
+          "label": "Database ready",
+          "owner": "LLM",
+          "state": "Settled",
+          "parent": "core",
+          "order": 1,
+          "rank": 2,
+          "lane": 1,
+          "center": [
+            310.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "import",
+          "label": "Import validation",
+          "owner": "Human",
+          "state": "Active",
+          "attention": "Decision",
+          "parent": "catalog",
+          "order": 0,
+          "rank": 2,
+          "lane": 0,
+          "center": [
+            0.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "live",
+          "label": "Go live",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "order",
+          "order": 0,
+          "rank": 5,
+          "lane": 0,
+          "center": [
+            0.0,
+            1120.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "order",
+          "label": "Test order",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "ready",
+          "order": 0,
+          "rank": 4,
+          "lane": 0,
+          "center": [
+            0.0,
+            896.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "ready",
+          "label": "Catalog ready",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "import",
+          "order": 0,
+          "rank": 3,
+          "lane": 0,
+          "center": [
+            0.0,
+            672.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "store",
+          "label": "Store migration",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": null,
+          "order": 0,
+          "rank": 0,
+          "lane": 0,
+          "center": [
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "storefront",
+          "label": "Storefront",
+          "owner": "LLM",
+          "state": "Active",
+          "attention": "Review",
+          "parent": "store",
+          "order": 2,
+          "rank": 1,
+          "lane": -1,
+          "center": [
+            -310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 1
+        }
+      ],
+      "routes": [
+        {
+          "from": "catalog",
+          "to": "import",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            224.0,
+            0.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 224.000000000 L 0.000000000 448.000000000"
+        },
+        {
+          "from": "core",
+          "to": "database",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            310.0,
+            224.0,
+            310.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 310.000000000 224.000000000 L 310.000000000 448.000000000"
+        },
+        {
+          "from": "database",
+          "to": "ready",
+          "kind": "dependency",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            310.0,
+            672.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 310.000000000 448.000000000 L 310.000000000 522.166696452 A 13.600000000 13.600000000 0 0 1 306.016652224 531.783348676 L 270.783348676 567.016652224 A 13.600000000 13.600000000 0 0 1 261.166696452 571.000000000 L 48.833303548 571.000000000 A 13.600000000 13.600000000 0 0 0 39.216651324 574.983347776 L 3.983347776 610.216651324 A 13.600000000 13.600000000 0 0 0 0.000000000 619.833303548 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "import",
+          "to": "ready",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            0.0,
+            672.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 448.000000000 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "order",
+          "to": "live",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            896.0,
+            0.0,
+            1120.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 896.000000000 L 0.000000000 1120.000000000"
+        },
+        {
+          "from": "ready",
+          "to": "order",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            672.0,
+            0.0,
+            896.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 672.000000000 L 0.000000000 896.000000000"
+        },
+        {
+          "from": "store",
+          "to": "catalog",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "core",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            310.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 0 3.983347776 83.783348676 L 39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 0 48.833303548 123.000000000 L 261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 1 270.783348676 126.983347776 L 306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 1 310.000000000 171.833303548 L 310.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "storefront",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            -310.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 1 -3.983347776 83.783348676 L -39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 1 -48.833303548 123.000000000 L -261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 0 -270.783348676 126.983347776 L -306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 0 -310.000000000 171.833303548 L -310.000000000 224.000000000"
+        }
+      ],
+      "delta": {
+        "added": 0,
+        "removed": 0,
+        "moved": 0,
+        "unchanged": 10,
+        "visibilityChanged": 1
+      },
+      "bounds": [
+        -346.0,
+        -42.0,
+        544.0,
+        1184.0
+      ]
+    },
+    "restored": {
+      "nodes": [
+        {
+          "id": "catalog",
+          "label": "Catalog audit",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": "store",
+          "order": 0,
+          "rank": 1,
+          "lane": 0,
+          "center": [
+            0.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "checkout",
+          "label": "Checkout",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "storefront",
+          "order": 2,
+          "rank": 2,
+          "lane": -1,
+          "center": [
+            -310.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "core",
+          "label": "Medusa setup",
+          "owner": "LLM",
+          "state": "Active",
+          "parent": "store",
+          "order": 1,
+          "rank": 1,
+          "lane": 1,
+          "center": [
+            310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "database",
+          "label": "Database ready",
+          "owner": "LLM",
+          "state": "Settled",
+          "parent": "core",
+          "order": 1,
+          "rank": 2,
+          "lane": 1,
+          "center": [
+            310.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "import",
+          "label": "Import validation",
+          "owner": "Human",
+          "state": "Active",
+          "attention": "Decision",
+          "parent": "catalog",
+          "order": 0,
+          "rank": 2,
+          "lane": 0,
+          "center": [
+            0.0,
+            448.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "live",
+          "label": "Go live",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "order",
+          "order": 0,
+          "rank": 5,
+          "lane": 0,
+          "center": [
+            0.0,
+            1120.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "order",
+          "label": "Test order",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "ready",
+          "order": 0,
+          "rank": 4,
+          "lane": 0,
+          "center": [
+            0.0,
+            896.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "ready",
+          "label": "Catalog ready",
+          "owner": "Human",
+          "state": "Uncommitted",
+          "parent": "import",
+          "order": 0,
+          "rank": 3,
+          "lane": 0,
+          "center": [
+            0.0,
+            672.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "store",
+          "label": "Store migration",
+          "owner": "Human",
+          "state": "Settled",
+          "parent": null,
+          "order": 0,
+          "rank": 0,
+          "lane": 0,
+          "center": [
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        },
+        {
+          "id": "storefront",
+          "label": "Storefront",
+          "owner": "LLM",
+          "state": "Active",
+          "attention": "Review",
+          "parent": "store",
+          "order": 2,
+          "rank": 1,
+          "lane": -1,
+          "center": [
+            -310.0,
+            224.0
+          ],
+          "visible": true,
+          "hiddenDescendants": 0
+        }
+      ],
+      "routes": [
+        {
+          "from": "catalog",
+          "to": "import",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            224.0,
+            0.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 224.000000000 L 0.000000000 448.000000000"
+        },
+        {
+          "from": "checkout",
+          "to": "ready",
+          "kind": "dependency",
+          "continuity": "planned",
+          "bounds": [
+            -310.0,
+            448.0,
+            0.0,
+            672.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M -310.000000000 448.000000000 L -310.000000000 522.166696452 A 13.600000000 13.600000000 0 0 0 -306.016652224 531.783348676 L -270.783348676 567.016652224 A 13.600000000 13.600000000 0 0 0 -261.166696452 571.000000000 L -48.833303548 571.000000000 A 13.600000000 13.600000000 0 0 1 -39.216651324 574.983347776 L -3.983347776 610.216651324 A 13.600000000 13.600000000 0 0 1 0.000000000 619.833303548 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "core",
+          "to": "database",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            310.0,
+            224.0,
+            310.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M 310.000000000 224.000000000 L 310.000000000 448.000000000"
+        },
+        {
+          "from": "database",
+          "to": "ready",
+          "kind": "dependency",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            310.0,
+            672.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 310.000000000 448.000000000 L 310.000000000 522.166696452 A 13.600000000 13.600000000 0 0 1 306.016652224 531.783348676 L 270.783348676 567.016652224 A 13.600000000 13.600000000 0 0 1 261.166696452 571.000000000 L 48.833303548 571.000000000 A 13.600000000 13.600000000 0 0 0 39.216651324 574.983347776 L 3.983347776 610.216651324 A 13.600000000 13.600000000 0 0 0 0.000000000 619.833303548 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "import",
+          "to": "ready",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            448.0,
+            0.0,
+            672.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 448.000000000 L 0.000000000 672.000000000"
+        },
+        {
+          "from": "order",
+          "to": "live",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            896.0,
+            0.0,
+            1120.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 896.000000000 L 0.000000000 1120.000000000"
+        },
+        {
+          "from": "ready",
+          "to": "order",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            672.0,
+            0.0,
+            896.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 672.000000000 L 0.000000000 896.000000000"
+        },
+        {
+          "from": "store",
+          "to": "catalog",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 224.0,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "core",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            0.0,
+            0.0,
+            310.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 0 3.983347776 83.783348676 L 39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 0 48.833303548 123.000000000 L 261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 1 270.783348676 126.983347776 L 306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 1 310.000000000 171.833303548 L 310.000000000 224.000000000"
+        },
+        {
+          "from": "store",
+          "to": "storefront",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            -310.0,
+            0.0,
+            0.0,
+            224.0
+          ],
+          "length": 481.0472773460794,
+          "path": "M 0.000000000 0.000000000 L 0.000000000 74.166696452 A 13.600000000 13.600000000 0 0 1 -3.983347776 83.783348676 L -39.216651324 119.016652224 A 13.600000000 13.600000000 0 0 1 -48.833303548 123.000000000 L -261.166696452 123.000000000 A 13.600000000 13.600000000 0 0 0 -270.783348676 126.983347776 L -306.016652224 162.216651324 A 13.600000000 13.600000000 0 0 0 -310.000000000 171.833303548 L -310.000000000 224.000000000"
+        },
+        {
+          "from": "storefront",
+          "to": "checkout",
+          "kind": "ownership",
+          "continuity": "solid",
+          "bounds": [
+            -310.0,
+            224.0,
+            -310.0,
+            448.0
+          ],
+          "length": 224.0,
+          "path": "M -310.000000000 224.000000000 L -310.000000000 448.000000000"
+        }
+      ],
+      "delta": {
+        "added": 0,
+        "removed": 0,
+        "moved": 0,
+        "unchanged": 10,
+        "visibilityChanged": 1
+      },
+      "bounds": [
+        -346.0,
+        -42.0,
+        544.0,
+        1184.0
+      ]
+    }
+  }
+}

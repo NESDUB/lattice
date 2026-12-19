@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "description": "Provisional vertical metro layout. Footprint contains the existing station, label, attention and focus geometry and a graph-local action below the label. Units are design pixels.",
+  "footprint": {"left":36,"right":234,"top":42,"bottom":64},
+  "lanePitch":310,
+  "rankPitch":224,
+  "clearance":8,
+  "routeStroke":6,
+  "filletRadius":13.6
+}

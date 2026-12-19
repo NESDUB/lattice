@@ -62,7 +62,7 @@ impl Segment {
         let travel = ((angle - start) * sweep.signum()).rem_euclid(TAU);
         (travel <= sweep.abs()).then(|| travel / sweep.abs())
     }
-    fn bounds(self) -> Option<Bounds> {
+    pub(crate) fn bounds(self) -> Option<Bounds> {
         let mut result = Bounds::enclosing(self.at(0.0), self.at(1.0))?;
         if let Self::Arc {
             start_angle, sweep, ..
