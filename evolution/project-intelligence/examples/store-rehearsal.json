@@ -1,0 +1,178 @@
+{
+  "example_only": true,
+  "project": "empress-demo",
+  "pillar_meanings": {
+    "PIL-1": "Store launch",
+    "PIL-2": "Later channels"
+  },
+  "release_target": "CAP-8",
+  "preview": {
+    "scope": "Test store only",
+    "alternatives": [
+      "Pilot ten signs",
+      "Full test catalog"
+    ],
+    "selected": "Pilot ten signs",
+    "still_required": "Full reconciliation",
+    "production_authorized": false
+  },
+  "checkpoint": {
+    "captured_at": "R0",
+    "capability": "CAP-3",
+    "prior_frontier": "sample-frontier.json",
+    "work": "Local test database at the original workstation",
+    "portable": false,
+    "done": "Eight of ten sample listings matched.",
+    "pending": "Compare two variants against the sample sheet.",
+    "reason": "Wait for a display name decision while working on shipping.",
+    "dead_end": "Merging by display text collapsed two SKU identities.",
+    "owner_question": "What should replace aged brass on these two listings?"
+  },
+  "answer": {
+    "step": "R4",
+    "authority": "Store owner in the exercise",
+    "scope": "Display names only",
+    "choice": "Display both as antique brass and retain both SKU identities.",
+    "change_since_checkpoint": "The finish mapping changed.",
+    "work_access": "The second laptop lacks the original test data."
+  },
+  "precondition_for_R5": "The contributor recovered or recreated the pilot, reviewed the mapping change and checked current constraints.",
+  "trace": [
+    {
+      "step": "R0",
+      "event": "inspect",
+      "active": "CAP-3",
+      "ready": [
+        "CAP-5",
+        "CAP-6"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R1",
+      "event": "park",
+      "active": null,
+      "ready": [
+        "CAP-3",
+        "CAP-5",
+        "CAP-6"
+      ],
+      "catalog_paused": true
+    },
+    {
+      "step": "R2",
+      "event": "activate",
+      "active": "CAP-6",
+      "ready": [
+        "CAP-3",
+        "CAP-5"
+      ],
+      "catalog_paused": true
+    },
+    {
+      "step": "R3",
+      "event": "settle",
+      "active": null,
+      "ready": [
+        "CAP-3",
+        "CAP-5"
+      ],
+      "catalog_paused": true
+    },
+    {
+      "step": "R4",
+      "event": "owner-answer",
+      "active": null,
+      "ready": [
+        "CAP-3",
+        "CAP-5"
+      ],
+      "catalog_paused": true
+    },
+    {
+      "step": "R5",
+      "event": "resume",
+      "active": "CAP-3",
+      "ready": [
+        "CAP-5"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R6",
+      "event": "settle",
+      "active": null,
+      "ready": [
+        "CAP-4",
+        "CAP-5",
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R7",
+      "event": "activate",
+      "active": "CAP-4",
+      "ready": [
+        "CAP-5",
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R8",
+      "event": "settle",
+      "active": null,
+      "ready": [
+        "CAP-5",
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R9",
+      "event": "activate",
+      "active": "CAP-5",
+      "ready": [
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R10",
+      "event": "settle",
+      "active": null,
+      "ready": [
+        "CAP-7",
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R11",
+      "event": "activate",
+      "active": "CAP-7",
+      "ready": [
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    },
+    {
+      "step": "R12",
+      "event": "settle",
+      "active": null,
+      "ready": [
+        "CAP-8",
+        "CAP-9",
+        "CAP-10"
+      ],
+      "catalog_paused": false
+    }
+  ]
+}

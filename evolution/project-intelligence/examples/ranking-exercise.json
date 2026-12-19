@@ -1,0 +1,95 @@
+{
+  "example_only": true,
+  "live_inference": false,
+  "task": "Preserve both variant identities when renaming the finish.",
+  "required": [
+    "Applicable rules and scope",
+    "Preserve SKU identity",
+    "Authorized display-name decision",
+    "Current frontier and handoff admission",
+    "Checkpoint with directly linked failure and next action"
+  ],
+  "optional_reading_limit": 1,
+  "question": "How useful is the note for preserving variant identity during the finish-name change?",
+  "choices": {
+    "relevant": "Directly applicable failure or constraint",
+    "unrelated": "Clearly a different task",
+    "uncertain": "Insufficient detail"
+  },
+  "optional_notes": {
+    "N1": "The finish picker needs a larger label font.",
+    "N2": "An older staging importer merged records by visible label before checking variant keys.",
+    "N3": "Delivery labels were clipped on a narrow printer."
+  },
+  "reviewer_relevant": [
+    "N2"
+  ],
+  "baseline": [
+    "N1",
+    "N2",
+    "N3"
+  ],
+  "cases": [
+    {
+      "name": "useful promotion",
+      "hypothetical_choices": [
+        "unrelated",
+        "relevant",
+        "unrelated"
+      ],
+      "expected_order": [
+        "N2",
+        "N1",
+        "N3"
+      ]
+    },
+    {
+      "name": "abstention",
+      "hypothetical_choices": [
+        "uncertain",
+        "relevant",
+        "unrelated"
+      ],
+      "expected_order": [
+        "N1",
+        "N2",
+        "N3"
+      ]
+    },
+    {
+      "name": "wrong promotion",
+      "hypothetical_choices": [
+        "unrelated",
+        "unrelated",
+        "relevant"
+      ],
+      "expected_order": [
+        "N3",
+        "N1",
+        "N2"
+      ]
+    },
+    {
+      "name": "invalid choice",
+      "hypothetical_choices": [
+        "approve",
+        "relevant",
+        "unrelated"
+      ],
+      "expected_order": [
+        "N1",
+        "N2",
+        "N3"
+      ]
+    },
+    {
+      "name": "offline",
+      "hypothetical_choices": null,
+      "expected_order": [
+        "N1",
+        "N2",
+        "N3"
+      ]
+    }
+  ]
+}
