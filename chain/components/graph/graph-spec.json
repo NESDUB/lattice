@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "description": "Provisional composition contract. Native primitive geometry and color roles remain in Phase 2; camera remains in Phase 3.",
+  "coordinateSystem": "design units, x right, y down, clockwise rotation degrees at Figma boundary",
+  "tokens": {
+    "action-padding-x": 10,
+    "label-gap": 4,
+    "label-size": 16,
+    "metadata-size": 12,
+    "action-label-size": 13
+  },
+  "station": {
+    "frame": [
+      270,
+      84
+    ],
+    "anchors": {
+      "center": [
+        36,
+        42
+      ],
+      "label": [
+        78,
+        24
+      ]
+    },
+    "focusScale": 1.6,
+    "properties": [
+      "Label",
+      "Owner",
+      "State",
+      "Attention",
+      "Show attention",
+      "Show focus",
+      "Paused"
+    ],
+    "stateVariants": [
+      "Uncommitted",
+      "Active",
+      "Settled"
+    ],
+    "attentionVariants": [
+      "Decision",
+      "Blocked",
+      "Review"
+    ],
+    "attentionPrecedence": [
+      "Blocked",
+      "Decision",
+      "Review"
+    ]
+  },
+  "routeSection": {
+    "frame": [
+      128,
+      48
+    ],
+    "anchors": {
+      "in": [
+        8,
+        24
+      ],
+      "out": [
+        120,
+        24
+      ]
+    },
+    "treatments": [
+      "Continuity=Solid",
+      "Continuity=Planned",
+      "Fraction=0%",
+      "Fraction=25%",
+      "Fraction=50%",
+      "Fraction=75%",
+      "Fraction=100%"
+    ]
+  },
+  "action": {
+    "height": 24,
+    "treatments": [
+      "Neutral",
+      "Recommended",
+      "Selected"
+    ],
+    "labelProperty": "Label",
+    "roles": {
+      "Neutral": {
+        "fill": "canvas",
+        "stroke": "route",
+        "text": "text"
+      },
+      "Recommended": {
+        "fill": "canvas",
+        "stroke": "decision",
+        "text": "decision"
+      },
+      "Selected": {
+        "fill": "decision",
+        "stroke": "decision",
+        "text": "canvas"
+      }
+    },
+    "purpose": "Graph-local action affordance; a selected decision is local presentation, not execution."
+  },
+  "branchGate": {
+    "frame": [
+      360,
+      256
+    ],
+    "anchors": {
+      "in": [
+        74,
+        28
+      ],
+      "through": [
+        74,
+        100
+      ],
+      "branch": [
+        114,
+        100
+      ],
+      "expandedEnd": [
+        114,
+        212
+      ]
+    },
+    "gateAt": [
+      136,
+      88
+    ],
+    "states": [
+      "Collapsed",
+      "Expanded"
+    ],
+    "example": {
+      "collapsedLabel": "Expand 1",
+      "expandedLabel": "Collapse",
+      "childLabel": "Migration tools",
+      "owner": "LLM"
+    },
+    "intent": "SetBranchExpanded"
+  },
+  "decisionSwitch": {
+    "frame": [
+      410,
+      200
+    ],
+    "anchors": {
+      "in": [
+        148,
+        44
+      ],
+      "recommended": [
+        148,
+        116
+      ],
+      "alternative": [
+        188,
+        116
+      ]
+    },
+    "states": [
+      "Pending",
+      "Recommended",
+      "Alternative"
+    ],
+    "example": {
+      "question": "Validate catalog import",
+      "owner": "Human",
+      "recommended": "Pilot 10 signs",
+      "alternative": "Full catalog"
+    },
+    "intents": [
+      "SelectDecisionOption",
+      "ClearDecisionSelection"
+    ]
+  },
+  "appearance": {
+    "metadataOpacity": 0.72
+  }
+}

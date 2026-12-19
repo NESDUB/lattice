@@ -1,0 +1,679 @@
+{
+  "fileKey": "Xus6ZbRF4Mb5qU6fLe7UGZ",
+  "pageId": "20:57",
+  "fileVersionId": "2434721732629196457",
+  "foundations": {
+    "mutatedNodeIds": [
+      "20:57"
+    ],
+    "collectionId": "VariableCollectionId:21:57",
+    "vars": {
+      "action-padding-x": "VariableID:21:58",
+      "label-gap": "VariableID:21:59",
+      "label-size": "VariableID:21:60",
+      "metadata-size": "VariableID:21:61",
+      "action-label-size": "VariableID:21:62"
+    },
+    "styles": {
+      "label": "S:f371c4b7380ac0be87fc6ea933a817c7f4a818ff,",
+      "metadata": "S:2ea8f1d76bfde02b767f8f5663c4d37cdf8024d1,",
+      "action-label": "S:9b94af9fce2e689c24ad8987d84f4377341d1572,"
+    }
+  },
+  "atoms": {
+    "masters": {
+      "station": {
+        "id": "22:57",
+        "props": {
+          "Label": "Label#22:0",
+          "Owner": "Owner#22:1",
+          "State": "State#22:2",
+          "Attention": "Attention#22:3",
+          "ShowAttention": "Show attention#22:4",
+          "ShowFocus": "Show focus#22:5",
+          "Paused": "Paused#22:6"
+        }
+      },
+      "route": {
+        "id": "22:72",
+        "props": {
+          "Treatment": "Treatment#22:7"
+        }
+      }
+    },
+    "actionVariants": [
+      {
+        "id": "22:76",
+        "name": "Neutral",
+        "labelId": "22:77",
+        "width": 73,
+        "height": 24
+      },
+      {
+        "id": "22:78",
+        "name": "Recommended",
+        "labelId": "22:79",
+        "width": 73,
+        "height": 24
+      },
+      {
+        "id": "22:80",
+        "name": "Selected",
+        "labelId": "22:81",
+        "width": 73,
+        "height": 24
+      }
+    ],
+    "stationProperties": {
+      "Label#22:0": {
+        "type": "TEXT",
+        "defaultValue": "Capability"
+      },
+      "Owner#22:1": {
+        "type": "TEXT",
+        "defaultValue": "Human"
+      },
+      "State#22:2": {
+        "type": "INSTANCE_SWAP",
+        "defaultValue": "3:33",
+        "preferredValues": [
+          {
+            "type": "COMPONENT",
+            "key": "d1c0d706aec3d449cfe87fe564e8c1b3fae19cd9"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "10f62700c1881c61e3cafcc2bf7c5715b4f20929"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "449f0a2c733a4a157e41eaaab693dfd37620c5ed"
+          }
+        ]
+      },
+      "Attention#22:3": {
+        "type": "INSTANCE_SWAP",
+        "defaultValue": "3:46",
+        "preferredValues": [
+          {
+            "type": "COMPONENT",
+            "key": "eefdb20f4364b7787c20b63d9754e8cc2e303011"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "19ae4140b2bc341e199636ba2d97a4e4e4b7ad51"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "3b143e181fd92a038d96f9323b4812e55c3dead8"
+          }
+        ]
+      },
+      "Show attention#22:4": {
+        "type": "BOOLEAN",
+        "defaultValue": false
+      },
+      "Show focus#22:5": {
+        "type": "BOOLEAN",
+        "defaultValue": false
+      },
+      "Paused#22:6": {
+        "type": "BOOLEAN",
+        "defaultValue": false
+      }
+    },
+    "routeProperties": {
+      "Treatment#22:7": {
+        "type": "INSTANCE_SWAP",
+        "defaultValue": "3:2",
+        "preferredValues": [
+          {
+            "type": "COMPONENT",
+            "key": "1d10afaeeb5df9acd6be52f6ea140b4ea837f9b1"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "182e494f451aa0fcab135476c398712f7cac9edd"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "dffa7ac4428e4661f76455b78711e9ec89697d82"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "477b07f7a9adac29c0b36711dda54191c6bd2b7c"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "2995890788d7801e65f3e62a151fac61629429dc"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "81f8fa90dc64113e74ff36138c42b74038502db0"
+          },
+          {
+            "type": "COMPONENT",
+            "key": "1388637d3b486d564a9f7c471834b65491ad4f46"
+          }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "mutatedNodeIds": [
+      "22:76",
+      "22:78",
+      "22:80",
+      "22:77",
+      "22:79",
+      "22:81"
+    ],
+    "id": "22:82",
+    "labelKey": "Label#22:8",
+    "variants": {
+      "Neutral": "22:76",
+      "Recommended": "22:78",
+      "Selected": "22:80"
+    },
+    "properties": {
+      "Label#22:8": {
+        "type": "TEXT",
+        "defaultValue": "Choose"
+      },
+      "Treatment": {
+        "type": "VARIANT",
+        "defaultValue": "Neutral",
+        "variantOptions": [
+          "Neutral",
+          "Recommended",
+          "Selected"
+        ]
+      }
+    }
+  },
+  "assemblies": {
+    "branchVariants": [
+      {
+        "id": "23:60",
+        "state": "Collapsed",
+        "gateId": "23:66"
+      },
+      {
+        "id": "23:68",
+        "state": "Expanded",
+        "gateId": "23:100"
+      }
+    ],
+    "decisionVariants": [
+      {
+        "id": "23:102",
+        "state": "Pending",
+        "recommendedId": "23:127",
+        "alternativeId": "23:129",
+        "clearId": null
+      },
+      {
+        "id": "23:133",
+        "state": "Recommended",
+        "recommendedId": "23:158",
+        "alternativeId": "23:160",
+        "clearId": "23:164"
+      },
+      {
+        "id": "23:166",
+        "state": "Alternative",
+        "recommendedId": "23:191",
+        "alternativeId": "23:193",
+        "clearId": "23:197"
+      }
+    ]
+  },
+  "groups": {
+    "mutatedNodeIds": [
+      "23:60",
+      "23:68",
+      "23:102",
+      "23:133",
+      "23:166"
+    ],
+    "groups": {
+      "branch": {
+        "id": "23:199",
+        "variants": {
+          "Collapsed": "23:60",
+          "Expanded": "23:68"
+        },
+        "properties": {
+          "Branch": {
+            "type": "VARIANT",
+            "defaultValue": "Collapsed",
+            "variantOptions": [
+              "Collapsed",
+              "Expanded"
+            ]
+          }
+        }
+      },
+      "decision": {
+        "id": "23:200",
+        "variants": {
+          "Pending": "23:102",
+          "Recommended": "23:133",
+          "Alternative": "23:166"
+        },
+        "properties": {
+          "Choice": {
+            "type": "VARIANT",
+            "defaultValue": "Pending",
+            "variantOptions": [
+              "Pending",
+              "Recommended",
+              "Alternative"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "interactions": {
+    "mutatedNodeIds": [
+      "23:66",
+      "23:100",
+      "23:127",
+      "23:129",
+      "23:160",
+      "23:164",
+      "23:191",
+      "23:197"
+    ],
+    "connections": [
+      {
+        "source": "23:66",
+        "dest": "23:68",
+        "purpose": "Toggle branch",
+        "interaction": {
+          "id": "23:201",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:68",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:100",
+        "dest": "23:60",
+        "purpose": "Toggle branch",
+        "interaction": {
+          "id": "23:202",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:60",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:127",
+        "dest": "23:133",
+        "purpose": "Select recommended",
+        "interaction": {
+          "id": "23:203",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:133",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:129",
+        "dest": "23:166",
+        "purpose": "Select alternative",
+        "interaction": {
+          "id": "23:204",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:166",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:160",
+        "dest": "23:166",
+        "purpose": "Select alternative",
+        "interaction": {
+          "id": "23:205",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:166",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:164",
+        "dest": "23:102",
+        "purpose": "Clear selection",
+        "interaction": {
+          "id": "23:206",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:102",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:191",
+        "dest": "23:133",
+        "purpose": "Select recommended",
+        "interaction": {
+          "id": "23:207",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:133",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "23:197",
+        "dest": "23:102",
+        "purpose": "Clear selection",
+        "interaction": {
+          "id": "23:208",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "CHANGE_TO",
+              "destinationId": "23:102",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "review": {
+    "atlasId": "24:142",
+    "atlasBounds": [
+      1318,
+      1153
+    ],
+    "stationSamples": [
+      "24:151",
+      "24:173",
+      "24:193",
+      "24:211",
+      "24:233",
+      "24:254"
+    ],
+    "routeSamples": [
+      "24:277",
+      "24:285",
+      "24:293",
+      "24:302",
+      "24:312",
+      "24:322",
+      "24:333"
+    ],
+    "branchSamples": [
+      "24:361",
+      "24:371"
+    ],
+    "decisionSamples": [
+      "24:399",
+      "24:427",
+      "24:457"
+    ],
+    "lab": {
+      "id": "24:486",
+      "start": "24:507",
+      "branch": "24:523",
+      "decision": "24:531",
+      "routes": [
+        "24:489",
+        "24:495",
+        "24:501"
+      ]
+    }
+  },
+  "audit": {
+    "mutatedNodeIds": [
+      "22:57",
+      "22:72",
+      "22:82",
+      "23:199",
+      "23:200"
+    ],
+    "combinedStation": {
+      "properties": {
+        "Paused#22:6": {
+          "type": "BOOLEAN",
+          "value": true
+        },
+        "Show focus#22:5": {
+          "type": "BOOLEAN",
+          "value": true
+        },
+        "Owner#22:1": {
+          "type": "TEXT",
+          "value": "LLM"
+        },
+        "Show attention#22:4": {
+          "type": "BOOLEAN",
+          "value": true
+        },
+        "Attention#22:3": {
+          "type": "INSTANCE_SWAP",
+          "value": "3:49",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "eefdb20f4364b7787c20b63d9754e8cc2e303011"
+            },
+            {
+              "type": "COMPONENT",
+              "key": "19ae4140b2bc341e199636ba2d97a4e4e4b7ad51"
+            },
+            {
+              "type": "COMPONENT",
+              "key": "3b143e181fd92a038d96f9323b4812e55c3dead8"
+            }
+          ]
+        },
+        "State#22:2": {
+          "type": "INSTANCE_SWAP",
+          "value": "3:35",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "d1c0d706aec3d449cfe87fe564e8c1b3fae19cd9"
+            },
+            {
+              "type": "COMPONENT",
+              "key": "10f62700c1881c61e3cafcc2bf7c5715b4f20929"
+            },
+            {
+              "type": "COMPONENT",
+              "key": "449f0a2c733a4a157e41eaaab693dfd37620c5ed"
+            }
+          ]
+        },
+        "Label#22:0": {
+          "type": "TEXT",
+          "value": "Price mapping"
+        }
+      },
+      "shapes": [
+        {
+          "name": "Capability state",
+          "id": "I24:233;22:59",
+          "visible": true,
+          "main": "State=Active",
+          "ellipses": [
+            {
+              "name": "Ring",
+              "width": 20,
+              "height": 20,
+              "strokeWeight": 3,
+              "opacity": 1
+            },
+            {
+              "name": "Center",
+              "width": 6,
+              "height": 6,
+              "strokeWeight": 1,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "name": "Attention",
+          "id": "I24:233;22:61",
+          "visible": true,
+          "main": "Role=Blocked",
+          "ellipses": [
+            {
+              "name": "Outer envelope",
+              "width": 38,
+              "height": 38,
+              "strokeWeight": 2,
+              "opacity": 0.4000000059604645
+            },
+            {
+              "name": "Inner envelope",
+              "width": 28,
+              "height": 28,
+              "strokeWeight": 2,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "name": "Focus",
+          "id": "I24:233;22:64",
+          "visible": true,
+          "main": "Role=Focus",
+          "ellipses": [
+            {
+              "name": "Outer envelope",
+              "width": 60.79999923706055,
+              "height": 60.79999923706055,
+              "strokeWeight": 3.200000047683716,
+              "opacity": 0.4000000059604645
+            },
+            {
+              "name": "Inner envelope",
+              "width": 44.79999923706055,
+              "height": 44.79999923706055,
+              "strokeWeight": 3.200000047683716,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "pausedVisible": true
+    },
+    "atlasInstanceCount": 66,
+    "labInstanceCount": 18
+  },
+  "metadata": {
+    "mutatedNodeIds": [
+      "22:70",
+      "22:71",
+      "23:132",
+      "23:163",
+      "23:196"
+    ],
+    "metadataOpacity": 0.72
+  },
+  "prototypeInteractionContext": "Scope 24:486 \"Graph prototype · Catalog migration\"\n\nInteractions (3/3):\n- interaction 23:201 @ node I24:523;23:66 \"Branch action\" | top-level 24:486 | ON_CLICK -> CHANGE_TO 23:68\n- interaction 23:203 @ node I24:531;23:127 \"Recommended action\" | top-level 24:486 | ON_CLICK -> CHANGE_TO 23:133\n- interaction 23:204 @ node I24:531;23:129 \"Alternative action\" | top-level 24:486 | ON_CLICK -> CHANGE_TO 23:166"
+}

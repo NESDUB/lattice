@@ -53,6 +53,12 @@ The [Spatial canvas study](https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?n
 
 See [examples/spatial-canvas/README.md](examples/spatial-canvas/README.md) for the verified specimen, provisional camera preset, coordinate conventions, reproducible fixture and limits. This is headless spatial math and a native design study, not a browser engine, shader or final layout.
 
+## Phase 4 — Graph component composition
+
+The editable [Figma graph component atlas](https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?node-id=24-142) and [vertical graph prototype](https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?node-id=24-486) compose the existing primitives into stations, route sections, action capsules, expandable branch gates and decision switches. The Rust core exposes renderer-neutral composition, continuous route coverage, named anchor attachment and immutable graph-local action intents.
+
+See [components/graph/README.md](components/graph/README.md) for the shared tuning spec, native component references and interaction audit, creation recipes, geometry comparison fixture and limits. Figma interactions are local variant changes, not Lattice state changes. No autonomous graph layout, browser bindings or WebGL rendering has been implemented yet.
+
 ## Directory responsibilities
 | Directory | Intended responsibility |
 |---|---|

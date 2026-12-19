@@ -6,9 +6,11 @@
 
 pub mod anchor;
 pub mod camera;
+pub mod composition;
 pub mod focus;
 pub mod geometry;
 pub mod grid;
+pub mod intent;
 pub mod parameters;
 pub mod path;
 pub mod primitive;
