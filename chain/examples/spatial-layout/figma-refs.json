@@ -1,0 +1,1208 @@
+{
+  "fileKey": "Xus6ZbRF4Mb5qU6fLe7UGZ",
+  "pageId": "32:57",
+  "fileVersionId": "2434725576656754519",
+  "source": "layout-fixture.json",
+  "cases": {
+    "before": {
+      "pageId": "32:57",
+      "mapId": "33:167",
+      "caseName": "before",
+      "frame": [
+        954,
+        1362
+      ],
+      "worldOrigin": [
+        378,
+        146
+      ],
+      "stationAudit": [
+        {
+          "id": "33:190",
+          "modelId": "catalog",
+          "center": [
+            0,
+            224
+          ],
+          "expected": [
+            0,
+            224
+          ],
+          "labelRight": 146,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:210",
+          "modelId": "core",
+          "center": [
+            310,
+            224
+          ],
+          "expected": [
+            310,
+            224
+          ],
+          "labelRight": 152,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:227",
+          "modelId": "database",
+          "center": [
+            310,
+            448
+          ],
+          "expected": [
+            310,
+            448
+          ],
+          "labelRight": 164,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:243",
+          "modelId": "import",
+          "center": [
+            0,
+            448
+          ],
+          "expected": [
+            0,
+            448
+          ],
+          "labelRight": 173,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:262",
+          "modelId": "live",
+          "center": [
+            0,
+            1120
+          ],
+          "expected": [
+            0,
+            1120
+          ],
+          "labelRight": 95,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:278",
+          "modelId": "order",
+          "center": [
+            0,
+            896
+          ],
+          "expected": [
+            0,
+            896
+          ],
+          "labelRight": 122,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:294",
+          "modelId": "ready",
+          "center": [
+            0,
+            672
+          ],
+          "expected": [
+            0,
+            672
+          ],
+          "labelRight": 151,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:310",
+          "modelId": "store",
+          "center": [
+            0,
+            0
+          ],
+          "expected": [
+            0,
+            0
+          ],
+          "labelRight": 162,
+          "masterId": "22:57"
+        }
+      ],
+      "routeAudit": [
+        {
+          "id": "33:174",
+          "vectorId": "33:175",
+          "from": "catalog",
+          "to": "import",
+          "expected": [
+            0,
+            224,
+            0,
+            448
+          ],
+          "actual": [
+            0,
+            224,
+            0,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:176",
+          "vectorId": "33:177",
+          "from": "core",
+          "to": "database",
+          "expected": [
+            310,
+            224,
+            310,
+            448
+          ],
+          "actual": [
+            310,
+            224,
+            310,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:178",
+          "vectorId": "33:179",
+          "from": "database",
+          "to": "ready",
+          "expected": [
+            0,
+            448,
+            310,
+            672
+          ],
+          "actual": [
+            0,
+            448,
+            310,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:180",
+          "vectorId": "33:181",
+          "from": "import",
+          "to": "ready",
+          "expected": [
+            0,
+            448,
+            0,
+            672
+          ],
+          "actual": [
+            0,
+            448,
+            0,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:182",
+          "vectorId": "33:183",
+          "from": "order",
+          "to": "live",
+          "expected": [
+            0,
+            896,
+            0,
+            1120
+          ],
+          "actual": [
+            0,
+            896,
+            0,
+            1120
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:184",
+          "vectorId": "33:185",
+          "from": "ready",
+          "to": "order",
+          "expected": [
+            0,
+            672,
+            0,
+            896
+          ],
+          "actual": [
+            0,
+            672,
+            0,
+            896
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:186",
+          "vectorId": "33:187",
+          "from": "store",
+          "to": "catalog",
+          "expected": [
+            0,
+            0,
+            0,
+            224
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:188",
+          "vectorId": "33:189",
+          "from": "store",
+          "to": "core",
+          "expected": [
+            0,
+            0,
+            310,
+            224
+          ],
+          "actual": [
+            0,
+            0,
+            310,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        }
+      ],
+      "controls": [
+        {
+          "id": "33:326",
+          "destination": "expanded"
+        }
+      ],
+      "counts": {
+        "FRAME": 35,
+        "TEXT": 19,
+        "VECTOR": 9,
+        "INSTANCE": 18,
+        "ELLIPSE": 12
+      },
+      "images": 0,
+      "textFonts": [
+        "Inter"
+      ]
+    },
+    "expanded": {
+      "pageId": "32:57",
+      "mapId": "32:58",
+      "caseName": "expanded",
+      "frame": [
+        954,
+        1362
+      ],
+      "worldOrigin": [
+        378,
+        146
+      ],
+      "stationAudit": [
+        {
+          "id": "32:87",
+          "modelId": "catalog",
+          "center": [
+            0,
+            224
+          ],
+          "expected": [
+            0,
+            224
+          ],
+          "labelRight": 146,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:108",
+          "modelId": "checkout",
+          "center": [
+            -310,
+            448
+          ],
+          "expected": [
+            -310,
+            448
+          ],
+          "labelRight": 117,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:124",
+          "modelId": "core",
+          "center": [
+            310,
+            224
+          ],
+          "expected": [
+            310,
+            224
+          ],
+          "labelRight": 152,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:141",
+          "modelId": "database",
+          "center": [
+            310,
+            448
+          ],
+          "expected": [
+            310,
+            448
+          ],
+          "labelRight": 164,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:157",
+          "modelId": "import",
+          "center": [
+            0,
+            448
+          ],
+          "expected": [
+            0,
+            448
+          ],
+          "labelRight": 173,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:176",
+          "modelId": "live",
+          "center": [
+            0,
+            1120
+          ],
+          "expected": [
+            0,
+            1120
+          ],
+          "labelRight": 95,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:192",
+          "modelId": "order",
+          "center": [
+            0,
+            896
+          ],
+          "expected": [
+            0,
+            896
+          ],
+          "labelRight": 122,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:208",
+          "modelId": "ready",
+          "center": [
+            0,
+            672
+          ],
+          "expected": [
+            0,
+            672
+          ],
+          "labelRight": 151,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:224",
+          "modelId": "store",
+          "center": [
+            0,
+            0
+          ],
+          "expected": [
+            0,
+            0
+          ],
+          "labelRight": 162,
+          "masterId": "22:57"
+        },
+        {
+          "id": "32:240",
+          "modelId": "storefront",
+          "center": [
+            -310,
+            224
+          ],
+          "expected": [
+            -310,
+            224
+          ],
+          "labelRight": 122,
+          "masterId": "22:57"
+        }
+      ],
+      "routeAudit": [
+        {
+          "id": "32:65",
+          "vectorId": "32:66",
+          "from": "catalog",
+          "to": "import",
+          "expected": [
+            0,
+            224,
+            0,
+            448
+          ],
+          "actual": [
+            0,
+            224,
+            0,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:67",
+          "vectorId": "32:68",
+          "from": "checkout",
+          "to": "ready",
+          "expected": [
+            -310,
+            448,
+            0,
+            672
+          ],
+          "actual": [
+            -310,
+            448,
+            0,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": true
+        },
+        {
+          "id": "32:69",
+          "vectorId": "32:70",
+          "from": "core",
+          "to": "database",
+          "expected": [
+            310,
+            224,
+            310,
+            448
+          ],
+          "actual": [
+            310,
+            224,
+            310,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:71",
+          "vectorId": "32:72",
+          "from": "database",
+          "to": "ready",
+          "expected": [
+            0,
+            448,
+            310,
+            672
+          ],
+          "actual": [
+            0,
+            448,
+            310,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:73",
+          "vectorId": "32:74",
+          "from": "import",
+          "to": "ready",
+          "expected": [
+            0,
+            448,
+            0,
+            672
+          ],
+          "actual": [
+            0,
+            448,
+            0,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:75",
+          "vectorId": "32:76",
+          "from": "order",
+          "to": "live",
+          "expected": [
+            0,
+            896,
+            0,
+            1120
+          ],
+          "actual": [
+            0,
+            896,
+            0,
+            1120
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:77",
+          "vectorId": "32:78",
+          "from": "ready",
+          "to": "order",
+          "expected": [
+            0,
+            672,
+            0,
+            896
+          ],
+          "actual": [
+            0,
+            672,
+            0,
+            896
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:79",
+          "vectorId": "32:80",
+          "from": "store",
+          "to": "catalog",
+          "expected": [
+            0,
+            0,
+            0,
+            224
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:81",
+          "vectorId": "32:82",
+          "from": "store",
+          "to": "core",
+          "expected": [
+            0,
+            0,
+            310,
+            224
+          ],
+          "actual": [
+            0,
+            0,
+            310,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:83",
+          "vectorId": "32:84",
+          "from": "store",
+          "to": "storefront",
+          "expected": [
+            -310,
+            0,
+            0,
+            224
+          ],
+          "actual": [
+            -310,
+            0,
+            0,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "32:85",
+          "vectorId": "32:86",
+          "from": "storefront",
+          "to": "checkout",
+          "expected": [
+            -310,
+            224,
+            -310,
+            448
+          ],
+          "actual": [
+            -310,
+            224,
+            -310,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        }
+      ],
+      "controls": [
+        {
+          "id": "32:259",
+          "destination": "collapsed"
+        },
+        {
+          "id": "32:261",
+          "destination": "before"
+        }
+      ],
+      "counts": {
+        "FRAME": 44,
+        "TEXT": 24,
+        "VECTOR": 12,
+        "INSTANCE": 24,
+        "ELLIPSE": 17
+      },
+      "images": 0,
+      "textFonts": [
+        "Inter"
+      ]
+    },
+    "collapsed": {
+      "pageId": "32:57",
+      "mapId": "33:328",
+      "caseName": "collapsed",
+      "frame": [
+        954,
+        1362
+      ],
+      "worldOrigin": [
+        378,
+        146
+      ],
+      "stationAudit": [
+        {
+          "id": "33:353",
+          "modelId": "catalog",
+          "center": [
+            0,
+            224
+          ],
+          "expected": [
+            0,
+            224
+          ],
+          "labelRight": 146,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:369",
+          "modelId": "core",
+          "center": [
+            310,
+            224
+          ],
+          "expected": [
+            310,
+            224
+          ],
+          "labelRight": 152,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:386",
+          "modelId": "database",
+          "center": [
+            310,
+            448
+          ],
+          "expected": [
+            310,
+            448
+          ],
+          "labelRight": 164,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:402",
+          "modelId": "import",
+          "center": [
+            0,
+            448
+          ],
+          "expected": [
+            0,
+            448
+          ],
+          "labelRight": 173,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:421",
+          "modelId": "live",
+          "center": [
+            0,
+            1120
+          ],
+          "expected": [
+            0,
+            1120
+          ],
+          "labelRight": 95,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:437",
+          "modelId": "order",
+          "center": [
+            0,
+            896
+          ],
+          "expected": [
+            0,
+            896
+          ],
+          "labelRight": 122,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:453",
+          "modelId": "ready",
+          "center": [
+            0,
+            672
+          ],
+          "expected": [
+            0,
+            672
+          ],
+          "labelRight": 151,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:469",
+          "modelId": "store",
+          "center": [
+            0,
+            0
+          ],
+          "expected": [
+            0,
+            0
+          ],
+          "labelRight": 162,
+          "masterId": "22:57"
+        },
+        {
+          "id": "33:485",
+          "modelId": "storefront",
+          "center": [
+            -310,
+            224
+          ],
+          "expected": [
+            -310,
+            224
+          ],
+          "labelRight": 122,
+          "masterId": "22:57"
+        }
+      ],
+      "routeAudit": [
+        {
+          "id": "33:335",
+          "vectorId": "33:336",
+          "from": "catalog",
+          "to": "import",
+          "expected": [
+            0,
+            224,
+            0,
+            448
+          ],
+          "actual": [
+            0,
+            224,
+            0,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:337",
+          "vectorId": "33:338",
+          "from": "core",
+          "to": "database",
+          "expected": [
+            310,
+            224,
+            310,
+            448
+          ],
+          "actual": [
+            310,
+            224,
+            310,
+            448
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:339",
+          "vectorId": "33:340",
+          "from": "database",
+          "to": "ready",
+          "expected": [
+            0,
+            448,
+            310,
+            672
+          ],
+          "actual": [
+            0,
+            448,
+            310,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:341",
+          "vectorId": "33:342",
+          "from": "import",
+          "to": "ready",
+          "expected": [
+            0,
+            448,
+            0,
+            672
+          ],
+          "actual": [
+            0,
+            448,
+            0,
+            672
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:343",
+          "vectorId": "33:344",
+          "from": "order",
+          "to": "live",
+          "expected": [
+            0,
+            896,
+            0,
+            1120
+          ],
+          "actual": [
+            0,
+            896,
+            0,
+            1120
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:345",
+          "vectorId": "33:346",
+          "from": "ready",
+          "to": "order",
+          "expected": [
+            0,
+            672,
+            0,
+            896
+          ],
+          "actual": [
+            0,
+            672,
+            0,
+            896
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:347",
+          "vectorId": "33:348",
+          "from": "store",
+          "to": "catalog",
+          "expected": [
+            0,
+            0,
+            0,
+            224
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:349",
+          "vectorId": "33:350",
+          "from": "store",
+          "to": "core",
+          "expected": [
+            0,
+            0,
+            310,
+            224
+          ],
+          "actual": [
+            0,
+            0,
+            310,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        },
+        {
+          "id": "33:351",
+          "vectorId": "33:352",
+          "from": "store",
+          "to": "storefront",
+          "expected": [
+            -310,
+            0,
+            0,
+            224
+          ],
+          "actual": [
+            -310,
+            0,
+            0,
+            224
+          ],
+          "maxBoundsError": 0,
+          "planned": false
+        }
+      ],
+      "controls": [
+        {
+          "id": "33:504",
+          "destination": "expanded"
+        },
+        {
+          "id": "33:506",
+          "destination": "before"
+        }
+      ],
+      "counts": {
+        "FRAME": 39,
+        "TEXT": 22,
+        "VECTOR": 10,
+        "INSTANCE": 22,
+        "ELLIPSE": 16
+      },
+      "images": 0,
+      "textFonts": [
+        "Inter"
+      ]
+    }
+  },
+  "wiring": {
+    "createdNodeIds": [],
+    "mutatedNodeIds": [
+      "33:167",
+      "32:58",
+      "33:328",
+      "33:326",
+      "32:259",
+      "32:261",
+      "33:504",
+      "33:506"
+    ],
+    "connections": [
+      {
+        "source": "33:326",
+        "case": "before",
+        "destination": "expanded",
+        "interaction": {
+          "id": "34:351",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "NAVIGATE_TO",
+              "destinationId": "32:58",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "32:259",
+        "case": "expanded",
+        "destination": "collapsed",
+        "interaction": {
+          "id": "34:352",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "NAVIGATE_TO",
+              "destinationId": "33:328",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "32:261",
+        "case": "expanded",
+        "destination": "before",
+        "interaction": {
+          "id": "34:353",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "NAVIGATE_TO",
+              "destinationId": "33:167",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "33:504",
+        "case": "collapsed",
+        "destination": "expanded",
+        "interaction": {
+          "id": "34:354",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "NAVIGATE_TO",
+              "destinationId": "32:58",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": "33:506",
+        "case": "collapsed",
+        "destination": "before",
+        "interaction": {
+          "id": "34:355",
+          "trigger": {
+            "type": "ON_CLICK"
+          },
+          "actions": [
+            {
+              "type": "NAVIGATE_TO",
+              "destinationId": "33:167",
+              "transition": {
+                "type": "SMART_ANIMATE",
+                "easing": {
+                  "type": "EASE_IN_AND_OUT"
+                },
+                "duration": 0.2199999988079071
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "orderedFrames": [
+      {
+        "id": "33:167",
+        "x": 64,
+        "y": 64
+      },
+      {
+        "id": "32:58",
+        "x": 1082,
+        "y": 64
+      },
+      {
+        "id": "33:328",
+        "x": 2100,
+        "y": 64
+      }
+    ]
+  }
+}

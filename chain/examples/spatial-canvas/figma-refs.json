@@ -1,0 +1,251 @@
+{
+  "fileKey": "Xus6ZbRF4Mb5qU6fLe7UGZ",
+  "fileUrl": "https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?node-id=11-57",
+  "versionId": "2434721389042218960",
+  "pageId": "9:57",
+  "atlasId": "11:57",
+  "viewRefs": [
+    {
+      "id": "overview",
+      "viewportId": "11:64",
+      "spaceId": "11:65",
+      "planeId": "11:66",
+      "routeInstances": [
+        "11:69",
+        "11:72",
+        "11:77",
+        "11:82",
+        "11:85",
+        "11:88"
+      ],
+      "markerInstances": [
+        "11:91",
+        "11:93",
+        "11:95",
+        "11:98",
+        "11:101",
+        "11:104",
+        "11:106"
+      ],
+      "labels": [
+        "11:108",
+        "11:109",
+        "11:110",
+        "11:111",
+        "11:112",
+        "11:113"
+      ],
+      "blurred": [],
+      "pose": {
+        "type": "NONE"
+      },
+      "scene": null
+    },
+    {
+      "id": "perspective",
+      "viewportId": "11:117",
+      "spaceId": "11:118",
+      "planeId": "11:119",
+      "routeInstances": [
+        "11:122",
+        "11:125",
+        "11:130",
+        "11:135",
+        "11:138",
+        "11:141"
+      ],
+      "markerInstances": [
+        "11:144",
+        "11:146",
+        "11:148",
+        "11:151",
+        "11:154",
+        "11:157",
+        "11:159"
+      ],
+      "labels": [
+        "11:161",
+        "11:162",
+        "11:163",
+        "11:164",
+        "11:165",
+        "11:166"
+      ],
+      "blurred": [],
+      "pose": {
+        "type": "FIXED_ORDER",
+        "translateZ": 0,
+        "rotateX": 48.00000133572169,
+        "rotateY": 0,
+        "rotateZ": 0,
+        "backfaceVisible": true,
+        "visible": true
+      },
+      "scene": {
+        "perspective": 760,
+        "preserve3d": false,
+        "visible": true
+      }
+    },
+    {
+      "id": "focus",
+      "viewportId": "11:170",
+      "spaceId": "11:171",
+      "planeId": "11:172",
+      "routeInstances": [
+        "11:175",
+        "11:178",
+        "11:183",
+        "11:188",
+        "11:191",
+        "11:194"
+      ],
+      "markerInstances": [
+        "11:197",
+        "11:199",
+        "11:201",
+        "11:204",
+        "11:207",
+        "11:210",
+        "11:212"
+      ],
+      "labels": [
+        "11:214",
+        "11:215",
+        "11:216",
+        "11:217",
+        "11:218",
+        "11:219"
+      ],
+      "blurred": [
+        "11:175",
+        "11:188",
+        "11:194",
+        "11:197",
+        "11:199",
+        "11:207",
+        "11:210",
+        "11:212"
+      ],
+      "pose": {
+        "type": "FIXED_ORDER",
+        "translateZ": 0,
+        "rotateX": 48.00000133572169,
+        "rotateY": 0,
+        "rotateZ": 0,
+        "backfaceVisible": true,
+        "visible": true
+      },
+      "scene": {
+        "perspective": 760,
+        "preserve3d": false,
+        "visible": true
+      }
+    }
+  ],
+  "validation": {
+    "views": [
+      {
+        "id": "overview",
+        "linked": 13,
+        "blurCount": 0,
+        "matchingEffects": 0,
+        "screenFacingLabels": 6,
+        "labelsInside": 6,
+        "pose": {
+          "type": "NONE"
+        },
+        "scene": null,
+        "effects": []
+      },
+      {
+        "id": "perspective",
+        "linked": 13,
+        "blurCount": 0,
+        "matchingEffects": 0,
+        "screenFacingLabels": 6,
+        "labelsInside": 6,
+        "pose": {
+          "type": "FIXED_ORDER",
+          "translateZ": 0,
+          "rotateX": 48.00000133572169,
+          "rotateY": 0,
+          "rotateZ": 0,
+          "backfaceVisible": true,
+          "visible": true
+        },
+        "scene": {
+          "perspective": 760,
+          "preserve3d": false,
+          "visible": true
+        },
+        "effects": []
+      },
+      {
+        "id": "focus",
+        "linked": 13,
+        "blurCount": 8,
+        "matchingEffects": 8,
+        "screenFacingLabels": 6,
+        "labelsInside": 6,
+        "pose": {
+          "type": "FIXED_ORDER",
+          "translateZ": 0,
+          "rotateX": 48.00000133572169,
+          "rotateY": 0,
+          "rotateZ": 0,
+          "backfaceVisible": true,
+          "visible": true
+        },
+        "scene": {
+          "perspective": 760,
+          "preserve3d": false,
+          "visible": true
+        },
+        "effects": [
+          {
+            "id": "11:175",
+            "radius": 1.492805004119873,
+            "expected": 1.492805
+          },
+          {
+            "id": "11:188",
+            "radius": 1.492805004119873,
+            "expected": 1.492805
+          },
+          {
+            "id": "11:194",
+            "radius": 1.492805004119873,
+            "expected": 1.492805
+          },
+          {
+            "id": "11:197",
+            "radius": 3.144282102584839,
+            "expected": 3.144282
+          },
+          {
+            "id": "11:199",
+            "radius": 0.1788419932126999,
+            "expected": 0.178842
+          },
+          {
+            "id": "11:207",
+            "radius": 1.0333199501037598,
+            "expected": 1.03332
+          },
+          {
+            "id": "11:210",
+            "radius": 3.144282102584839,
+            "expected": 3.144282
+          },
+          {
+            "id": "11:212",
+            "radius": 3.144282102584839,
+            "expected": 3.144282
+          }
+        ]
+      }
+    ]
+  },
+  "preview": "canvas-study.png"
+}

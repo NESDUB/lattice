@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "units": {
+    "world": "design units",
+    "viewport": "logical CSS pixels",
+    "angles": "degrees at preset boundary; radians inside Rust",
+    "depth": "positive world z toward the viewer; positive camera distance away from the eye"
+  },
+  "viewport": { "width": 448, "height": 560, "devicePixelRatio": 1 },
+  "projection": {
+    "target": [0, 0, 0],
+    "distance": 760,
+    "zoom": 1,
+    "near": 1,
+    "far": 100000
+  },
+  "canvas": {
+    "planeZ": 0,
+    "grid": { "step": 40, "dotDiameter": 1.6, "opacity": 0.17 },
+    "backgroundRole": "canvas",
+    "gridRole": "route"
+  },
+  "tuning": {
+    "zoomRange": [0.125, 8],
+    "pitchRangeDegrees": [-65, 65],
+    "yawRangeDegrees": [-65, 65],
+    "rollRangeDegrees": [-180, 180],
+    "focus": { "sharpHalfWidth": 35, "falloff": 145, "maxBlurPx": 4 }
+  },
+  "views": [
+    { "id": "overview", "label": "Plan view", "projection": "orthographic", "pitchDegrees": 0, "yawDegrees": 0, "rollDegrees": 0, "focusEnabled": false },
+    { "id": "perspective", "label": "Perspective", "projection": "perspective", "pitchDegrees": 48, "yawDegrees": 0, "rollDegrees": 0, "focusEnabled": false },
+    { "id": "focus", "label": "Focal depth", "projection": "perspective", "pitchDegrees": 48, "yawDegrees": 0, "rollDegrees": 0, "focusEnabled": true }
+  ]
+}

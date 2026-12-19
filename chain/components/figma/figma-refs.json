@@ -1,0 +1,317 @@
+{
+  "fileKey": "Xus6ZbRF4Mb5qU6fLe7UGZ",
+  "fileUrl": "https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ",
+  "versionId": "2434721711178695667",
+  "pageId": "0:1",
+  "atlasId": "4:2",
+  "collectionIds": [
+    {
+      "id": "VariableCollectionId:2:2",
+      "name": "Chain / Raw",
+      "mode": {
+        "name": "Value",
+        "modeId": "2:0"
+      }
+    },
+    {
+      "id": "VariableCollectionId:2:3",
+      "name": "Chain / Semantic",
+      "mode": {
+        "name": "Meaning",
+        "modeId": "2:1"
+      }
+    },
+    {
+      "id": "VariableCollectionId:2:4",
+      "name": "Chain / Geometry",
+      "mode": {
+        "name": "Default",
+        "modeId": "2:2"
+      }
+    }
+  ],
+  "variableIds": {
+    "rgba/262629": "VariableID:2:5",
+    "rgba/f1f2f4": "VariableID:2:6",
+    "rgba/90959e": "VariableID:2:7",
+    "rgba/b7bbc5": "VariableID:2:8",
+    "rgba/79b9ff": "VariableID:2:9",
+    "rgba/6dd9a4": "VariableID:2:10",
+    "rgba/ffd074": "VariableID:2:11",
+    "rgba/ff8b89": "VariableID:2:12",
+    "rgba/c9acff": "VariableID:2:13",
+    "rgba/ffffff": "VariableID:2:14",
+    "color/canvas": "VariableID:2:15",
+    "color/text": "VariableID:2:16",
+    "color/route": "VariableID:2:17",
+    "color/uncommitted": "VariableID:2:18",
+    "color/active": "VariableID:2:19",
+    "color/settled": "VariableID:2:20",
+    "color/decision": "VariableID:2:21",
+    "color/blocked": "VariableID:2:22",
+    "color/review": "VariableID:2:23",
+    "color/focus": "VariableID:2:24",
+    "geometry/grid": "VariableID:2:25",
+    "geometry/route-stroke": "VariableID:2:26",
+    "geometry/ring-stroke": "VariableID:2:27",
+    "geometry/detail-stroke": "VariableID:2:28",
+    "geometry/fillet-radius": "VariableID:2:29",
+    "geometry/lane-gap": "VariableID:2:30",
+    "geometry/capsule-radius": "VariableID:2:31",
+    "geometry/pulse-opacity": "VariableID:2:32"
+  },
+  "familyIds": {
+    "straight": {
+      "ownerId": "3:8",
+      "variants": [
+        {
+          "id": "3:2",
+          "name": "Continuity=Solid",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:5",
+          "name": "Continuity=Planned",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "fillet": {
+      "ownerId": "3:21",
+      "variants": [
+        {
+          "id": "3:9",
+          "name": "Turn=45°, Continuity=Solid",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:12",
+          "name": "Turn=45°, Continuity=Planned",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:15",
+          "name": "Turn=90°, Continuity=Solid",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:18",
+          "name": "Turn=90°, Continuity=Planned",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "junction": {
+      "ownerId": "3:32",
+      "variants": [
+        {
+          "id": "3:22",
+          "name": "Branch=Left",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:27",
+          "name": "Branch=Right",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "ring": {
+      "ownerId": "3:40",
+      "variants": [
+        {
+          "id": "3:33",
+          "name": "State=Uncommitted",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:35",
+          "name": "State=Active",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:38",
+          "name": "State=Settled",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "capsule": {
+      "ownerId": "3:45",
+      "variants": [
+        {
+          "id": "3:41",
+          "name": "Fill=Outline",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:43",
+          "name": "Fill=Solid",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "pulse": {
+      "ownerId": "3:58",
+      "variants": [
+        {
+          "id": "3:46",
+          "name": "Role=Decision",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:49",
+          "name": "Role=Blocked",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:52",
+          "name": "Role=Review",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:55",
+          "name": "Role=Focus",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "anchor": {
+      "ownerId": "3:59",
+      "variants": [
+        {
+          "id": "3:59",
+          "name": "Anchor",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    },
+    "progress": {
+      "ownerId": "3:86",
+      "variants": [
+        {
+          "id": "3:63",
+          "name": "Fraction=0%",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:66",
+          "name": "Fraction=25%",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:71",
+          "name": "Fraction=50%",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:76",
+          "name": "Fraction=75%",
+          "width": 128,
+          "height": 88
+        },
+        {
+          "id": "3:81",
+          "name": "Fraction=100%",
+          "width": 128,
+          "height": 88
+        }
+      ]
+    }
+  },
+  "reviewInstances": [
+    {
+      "family": "straight",
+      "instances": [
+        "4:11",
+        "4:16"
+      ]
+    },
+    {
+      "family": "fillet",
+      "instances": [
+        "4:25",
+        "4:30",
+        "4:35",
+        "4:40"
+      ]
+    },
+    {
+      "family": "junction",
+      "instances": [
+        "4:49",
+        "4:56"
+      ]
+    },
+    {
+      "family": "ring",
+      "instances": [
+        "4:67",
+        "4:71",
+        "4:76"
+      ]
+    },
+    {
+      "family": "capsule",
+      "instances": [
+        "4:84",
+        "4:88"
+      ]
+    },
+    {
+      "family": "pulse",
+      "instances": [
+        "4:96",
+        "4:101",
+        "4:106",
+        "4:111"
+      ]
+    },
+    {
+      "family": "anchor",
+      "instances": [
+        "4:120"
+      ]
+    },
+    {
+      "family": "progress",
+      "instances": [
+        "4:130",
+        "4:135",
+        "4:142",
+        "4:149",
+        "4:156"
+      ]
+    }
+  ],
+  "validation": {
+    "masters": 23,
+    "families": 8,
+    "instanceCount": 23,
+    "shapeCount": 35,
+    "unboundSolidPaints": 0,
+    "verifiedPulseOpacity": 0.4,
+    "visualReview": "primitive-atlas.png"
+  }
+}

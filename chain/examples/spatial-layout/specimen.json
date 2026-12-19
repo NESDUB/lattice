@@ -1,0 +1,24 @@
+{
+  "description": "Synthetic Empress Signs architecture only; no assertion of actual project progress.",
+  "nodes": [
+    {"id":"store","label":"Store migration","owner":"Human","state":"Settled","parent":null,"order":0},
+    {"id":"catalog","label":"Catalog audit","owner":"Human","state":"Settled","parent":"store","order":0},
+    {"id":"core","label":"Medusa setup","owner":"LLM","state":"Active","parent":"store","order":1},
+    {"id":"import","label":"Import validation","owner":"Human","state":"Active","attention":"Decision","parent":"catalog","order":0},
+    {"id":"database","label":"Database ready","owner":"LLM","state":"Settled","parent":"core","order":1},
+    {"id":"ready","label":"Catalog ready","owner":"Human","state":"Uncommitted","parent":"import","order":0},
+    {"id":"order","label":"Test order","owner":"Human","state":"Uncommitted","parent":"ready","order":0},
+    {"id":"live","label":"Go live","owner":"Human","state":"Uncommitted","parent":"order","order":0}
+  ],
+  "dependencies": [
+    {"from":"database","to":"ready","planned":false}
+  ],
+  "addition": {
+    "nodes": [
+      {"id":"storefront","label":"Storefront","owner":"LLM","state":"Active","attention":"Review","parent":"store","order":2},
+      {"id":"checkout","label":"Checkout","owner":"Human","state":"Uncommitted","parent":"storefront","order":2}
+    ],
+    "dependencies":[{"from":"checkout","to":"ready","planned":true}]
+  },
+  "collapse":"storefront"
+}
