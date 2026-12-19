@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "capability_id": "CAP-3",
+  "grounded_in_commit": null,
+  "architecture_notes": [
+    "Use a test store. Compare ten representative signs before widening the review."
+  ],
+  "seams": {
+    "load_bearing": [
+      "Preserve distinct SKUs and variant identity."
+    ],
+    "provisional": [
+      "The display name for aged brass needs owner review."
+    ]
+  },
+  "done_predicates": [
+    "The owner has resolved outstanding finish names.",
+    "All required catalog entries, prices and variants reconcile to the approved source."
+  ],
+  "open_realizations": [
+    "Two sample listings could share display text while keeping distinct identities."
+  ]
+}

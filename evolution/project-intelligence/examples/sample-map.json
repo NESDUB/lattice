@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "capabilities": [
+    {
+      "id": "CAP-1",
+      "pillar": "PIL-1",
+      "outcome": "Catalog audit",
+      "depends_on": [],
+      "state": "settled"
+    },
+    {
+      "id": "CAP-2",
+      "pillar": "PIL-1",
+      "outcome": "Medusa ready",
+      "depends_on": [],
+      "state": "settled"
+    },
+    {
+      "id": "CAP-3",
+      "pillar": "PIL-1",
+      "outcome": "Catalog acceptance",
+      "depends_on": [
+        "CAP-1",
+        "CAP-2"
+      ],
+      "state": "active"
+    },
+    {
+      "id": "CAP-4",
+      "pillar": "PIL-1",
+      "outcome": "Product page",
+      "depends_on": [
+        "CAP-3"
+      ],
+      "state": "uncommitted"
+    },
+    {
+      "id": "CAP-5",
+      "pillar": "PIL-1",
+      "outcome": "Payment processing",
+      "depends_on": [
+        "CAP-2"
+      ],
+      "state": "uncommitted"
+    },
+    {
+      "id": "CAP-6",
+      "pillar": "PIL-1",
+      "outcome": "Shipping rates",
+      "depends_on": [],
+      "state": "uncommitted"
+    },
+    {
+      "id": "CAP-7",
+      "pillar": "PIL-1",
+      "outcome": "Test order",
+      "depends_on": [
+        "CAP-4",
+        "CAP-5",
+        "CAP-6"
+      ],
+      "state": "uncommitted"
+    },
+    {
+      "id": "CAP-8",
+      "pillar": "PIL-1",
+      "outcome": "Store launch",
+      "depends_on": [
+        "CAP-7"
+      ],
+      "state": "uncommitted"
+    },
+    {
+      "id": "CAP-9",
+      "pillar": "PIL-2",
+      "outcome": "Etsy listings",
+      "depends_on": [
+        "CAP-3"
+      ],
+      "state": "uncommitted"
+    },
+    {
+      "id": "CAP-10",
+      "pillar": "PIL-2",
+      "outcome": "Shopping feed",
+      "depends_on": [
+        "CAP-3"
+      ],
+      "state": "uncommitted"
+    }
+  ]
+}
