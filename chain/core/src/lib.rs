@@ -5,10 +5,15 @@
 #![forbid(unsafe_code)]
 
 pub mod anchor;
+pub mod camera;
+pub mod focus;
 pub mod geometry;
+pub mod grid;
 pub mod parameters;
 pub mod path;
 pub mod primitive;
 pub mod scene;
 pub mod semantic;
+pub mod spatial;
 pub mod transform;
+pub mod viewport;

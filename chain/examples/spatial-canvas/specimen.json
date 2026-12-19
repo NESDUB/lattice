@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "Synthetic graph using the Phase 2 native primitive instances; not a project state record.",
+  "routes": [
+    {"id":"intake","family":"straight","variant":"Continuity=Solid","anchor":"in","at":[0,-224],"rotationDegrees":90,"sample":[0,-168]},
+    {"id":"left-split","family":"junction","variant":"Branch=Left","anchor":"in","at":[0,-112],"rotationDegrees":0,"sample":[0,-76]},
+    {"id":"right-split","family":"junction","variant":"Branch=Right","anchor":"in","at":[0,-40],"rotationDegrees":0,"sample":[0,-4]},
+    {"id":"release","family":"straight","variant":"Continuity=Planned","anchor":"in","at":[0,32],"rotationDegrees":90,"sample":[0,88]},
+    {"id":"design","family":"straight","variant":"Continuity=Solid","anchor":"in","at":[-40,-40],"rotationDegrees":90,"sample":[-40,16]},
+    {"id":"test","family":"straight","variant":"Continuity=Planned","anchor":"in","at":[40,32],"rotationDegrees":90,"sample":[40,88]}
+  ],
+  "markers": [
+    {"id":"intake","at":[0,-224],"state":"Settled","label":"Intake","labelSide":"right"},
+    {"id":"foundation","at":[0,-112],"state":"Settled","label":"Foundation","labelSide":"right"},
+    {"id":"focus","at":[0,-40],"state":"Active","label":"Implementation","labelSide":"right","attention":"Focus"},
+    {"id":"design","at":[-40,72],"state":"Active","label":"Design","labelSide":"left"},
+    {"id":"validation","at":[40,144],"state":"Uncommitted","label":"Validation","labelSide":"right"},
+    {"id":"release","at":[0,144],"state":"Uncommitted","label":"Release","labelSide":"left"}
+  ],
+  "focusPoint":[0,-40,0]
+}

@@ -47,6 +47,12 @@ The editable [Figma primitive library](https://www.figma.com/design/Xus6ZbRF4Mb5
 
 No higher-level component implementation, WebGL renderer, perspective/camera canvas, motion runtime or Figma adapter is included yet.
 
+## Phase 3 — Spatial canvas foundation
+
+The [Spatial canvas study](https://www.figma.com/design/Xus6ZbRF4Mb5qU6fLe7UGZ?node-id=11-57) uses the same editable primitives in orthographic, perspective, and focal-depth views. The dependency-free core now defines 3D coordinates, viewport/DPR, reversible projection and plane picking, world-aligned grid sampling, camera-only pan/zoom, and optional optical focus. Screen-facing label anchors use a Rust-generated camera fixture.
+
+See [examples/spatial-canvas/README.md](examples/spatial-canvas/README.md) for the verified specimen, provisional camera preset, coordinate conventions, reproducible fixture and limits. This is headless spatial math and a native design study, not a browser engine, shader or final layout.
+
 ## Directory responsibilities
 | Directory | Intended responsibility |
 |---|---|
